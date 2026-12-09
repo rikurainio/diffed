@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>diffed</title>
+<link rel="icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;border:0;outline:0;font:inherit;color:inherit;background:none}
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(oklch(.99 .002 260),oklch(.19 .006 260));
+  --bg1:light-dark(oklch(.965 .004 260),oklch(.16 .006 260));
+  --bg2:light-dark(oklch(.925 .007 260),oklch(.25 .01 260));
+  --bg3:light-dark(oklch(.885 .01 260),oklch(.31 .013 260));
+  --fg:light-dark(oklch(.27 .01 260),oklch(.88 .01 260));
+  --dim:light-dark(oklch(.52 .01 260),oklch(.62 .01 260));
+  --faint:light-dark(oklch(.72 .008 260),oklch(.42 .01 260));
+  --add:light-dark(oklch(.52 .15 150),oklch(.78 .15 150));
+  --del:light-dark(oklch(.56 .2 25),oklch(.72 .16 25));
+  --mod:light-dark(oklch(.6 .14 75),oklch(.8 .13 85));
+  --addbg:light-dark(oklch(.955 .04 150),oklch(.25 .045 150));
+  --delbg:light-dark(oklch(.955 .03 25),oklch(.25 .05 25));
+  --addhi:light-dark(oklch(.88 .09 150),oklch(.37 .09 150));
+  --delhi:light-dark(oklch(.88 .08 25),oklch(.38 .11 25));
+  --sel:light-dark(oklch(.6 .15 255 / .25),oklch(.7 .14 255 / .3));
+  --tk:light-dark(oklch(.5 .17 300),oklch(.77 .12 300));
+  --ts:light-dark(oklch(.48 .12 150),oklch(.8 .1 150));
+  --tn:light-dark(oklch(.55 .14 55),oklch(.8 .11 65));
+  --tf:light-dark(oklch(.5 .14 250),oklch(.8 .09 240));
+  --acc:light-dark(oklch(.5 .14 250),oklch(.8 .09 240));
+  --pbg:var(--bg);
+}
+html,body{height:100%;overflow:hidden}
+body{display:grid;grid-template-columns:240px minmax(0,1fr);font:12px/18px ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);tab-size:4;-webkit-font-smoothing:antialiased;cursor:default;user-select:none}
+button{cursor:pointer}
+::selection{background:var(--sel)}
+
+aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 24px 24px minmax(0,1fr) 28px;overflow:hidden;background:var(--bg1);min-width:0;min-height:0}
+[hidden]{display:none!important}
+.ic{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.sq{flex:none;width:8px;height:8px;margin:0 3px;border-radius:2px;align-self:center}
+#cm{width:100%;min-width:0;padding:0 8px;user-select:text}
+#q::placeholder,#cm::placeholder{color:var(--faint)}
+#cm:focus{background:var(--bg2)}
+#find{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:6px;height:22px;padding:0 6px;border-radius:5px;background:var(--bg1);color:var(--dim)}
+#find:focus-within{background:var(--bg2)}
+#q{flex:1;min-width:0;height:100%;color:var(--fg);user-select:text}
+.finding #path{display:none}
+#pal{position:absolute;top:0;left:8px;width:min(calc(100% - 16px),720px);max-height:min(75%,520px);overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--bg3) transparent;background:var(--bg2);border-radius:0 0 6px 6px;z-index:5}
+#pal .row:hover,#pal .sel{background:var(--bg3)}
+#pal em{font-style:normal;color:var(--acc)}
+.code{white-space:pre}
+#commit{display:flex}
+#cb{display:flex;align-items:center;gap:5px;flex:none;padding:0 8px;color:var(--faint);white-space:nowrap}
+#cb.has{color:var(--add)}
+#cb.has:hover{background:var(--bg2)}
+#tabs,#top,#refs,header,#views{display:flex;align-items:center;white-space:nowrap}
+#tabs{overflow:hidden}
+#tabs button{height:24px;padding:0 8px;color:var(--dim);flex:none}
+#tabs .on,#views .on{color:var(--fg)}
+#top button,#refs button{display:flex;align-items:center;gap:6px;height:100%;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+#rn,#bn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top button:hover,#refs button:hover,#top .on,#refs .on{background:var(--bg2)}
+#repo{flex:1;padding:0 8px}
+#sync{flex:none;padding:0 8px;color:var(--faint);font-variant-numeric:tabular-nums}
+#sync.has{color:var(--acc)}
+#refs button{flex:0 1 auto;padding:0 8px}
+#vs{flex:none;color:var(--faint)}
+.note{color:var(--dim)}.note.bad{color:var(--del)}
+#list{overflow:hidden auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--bg2) transparent}
+.row{display:flex;align-items:center;gap:6px;height:22px;line-height:22px;padding:0 8px 0 calc(8px + min(var(--d,0),8)*12px);white-space:nowrap}
+.row:hover,.row.sel,.row.on{background:var(--bg2)}
+.row[data-i],button{cursor:pointer}
+.ex{flex:none;margin-left:-6px;color:var(--dim)}
+.row.dir .ic{color:var(--dim)}
+.row.ch .ic{color:var(--mod)}
+.none{color:var(--dim)}
+.row.head,.row.note{background:none}
+.head{color:var(--faint)}
+.ck{flex:none;width:1ch;color:var(--add);cursor:pointer}
+.off .ck,.off .nm{color:var(--faint)}
+.dc{flex:none;color:var(--dim);cursor:pointer;opacity:0}
+.row:hover .dc,.dc.ask{opacity:1}
+.dc:hover,.dc.ask{color:var(--del)}
+.row.ch .nm{color:var(--mod)}
+.nm,.dr{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nm{flex:0 1 auto}
+.dr{color:var(--faint);flex:1 1 0}
+.dr+.dc,.dr+.st,.nm+.st,.ex+.st{margin-left:auto}
+.st{flex:none}
+.sM{color:var(--mod)}.sG{color:var(--acc)}.sA{color:var(--add)}.sD{color:var(--del)}
+#base.bad{color:var(--del)}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px minmax(0,1fr);min-width:0;min-height:0}
+header{padding:0 8px;gap:10px}
+#path{position:absolute;left:26px;right:6px;top:0;bottom:0;align-items:center;pointer-events:none;color:var(--fg);display:flex;min-width:0;overflow:hidden}
+#path span{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#path .dim{flex-shrink:1000}
+.dim{color:var(--dim)}
+#dot{color:var(--mod);visibility:hidden}
+.dirty #dot{visibility:visible}
+#stat{margin-left:auto;flex:none;min-width:11ch;text-align:right;font-variant-numeric:tabular-nums}
+#stat b{color:var(--add)}#stat i{color:var(--del)}
+#views button,#save{display:flex;align-items:center;height:22px;padding:0 5px;border-radius:5px;color:var(--dim)}
+#save.bad{color:var(--del)}
+#views .on,.dirty #save{background:var(--bg2);color:var(--fg)}
+
+#panes{display:grid;min-width:0;min-height:0;position:relative}
+.pane{overflow:auto;min-width:0;min-height:0;position:relative;scrollbar-width:thin;scrollbar-color:var(--bg2) transparent}
+.v-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.v-split #df{--pbg:var(--bg1);background:var(--bg1)}
+.v-edit #df,.v-diff #ed,.v-none .pane,#msg,#dmsg{display:none}
+.v-none #msg,#df.same #dmsg{display:grid}
+.msg{position:absolute;inset:0;place-items:center;color:var(--faint);white-space:pre;text-align:center}
+
+#edrow{display:flex;height:calc(var(--n)*18px);width:max(100%,calc(var(--len)*1ch + var(--w)*1ch + 60px))}
+#gut{position:sticky;left:0;z-index:1;flex:none;width:calc(var(--w)*1ch + 24px);background:var(--bg);color:var(--faint)}
+#nums{position:absolute;right:14px;text-align:right}
+.mk{position:absolute;right:5px;width:2px;background:var(--add)}
+.mk.m{background:var(--mod)}.mk.d{background:var(--del);width:6px;right:3px}
+#stack{position:relative;flex:1;min-width:0}
+#hl{position:absolute;left:0;white-space:pre;pointer-events:none}
+#ta{position:absolute;inset:0;width:100%;height:100%;resize:none;white-space:pre;overflow:hidden;color:transparent;caret-color:var(--fg);user-select:text;cursor:text}
+#ed.plain #hl{display:none}
+#ed.plain #ta{color:var(--fg)}
+.tc{color:var(--dim)}.ts{color:var(--ts)}.tn{color:var(--tn)}.tk{color:var(--tk)}.tf{color:var(--tf)}
+
+#dfin{position:relative;height:calc(var(--rows)*18px);width:max(100%,calc(var(--dlen)*1ch + var(--w)*2ch + 80px))}
+#dfwin{position:absolute;left:0;right:0}
+.r{display:flex;height:18px;white-space:pre;background:var(--pbg)}
+.r.a{background:var(--addbg)}.r.d{background:var(--delbg)}
+.g{position:sticky;left:0;display:flex;flex:none;background:inherit;color:var(--faint)}
+.g i{width:calc(var(--w)*1ch + 10px);text-align:right;font-style:normal;cursor:pointer}
+.g i:hover{color:var(--fg)}
+.g u{width:3ch;text-align:center;text-decoration:none}
+.a .g u{color:var(--add)}.d .g u{color:var(--del)}
+.x{user-select:text;cursor:text}
+.r em{font-style:normal;border-radius:2px}
+.a em{background:var(--addhi)}.d em{background:var(--delhi)}
+.gap{color:var(--faint);padding-left:calc(var(--w)*2ch + 20px + 3ch);cursor:pointer}
+.gap:hover{color:var(--fg)}
+</style>
+
+<aside>
+  <div id="top"><button id="repo" title="open another repository (⌘O)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="8" height="8" rx="2"/><path d="M13.5 6v5.5a2 2 0 0 1-2 2H6"/></svg><span id="rn">open a repository</span></button><button id="sync" title="fetch, pull, push"></button></div>
+  <div id="refs"><button id="branch" title="switch branch"><svg class="ic" viewBox="0 0 16 16"><path d="M4 14V5.5M4 10.5c4.5 0 7-1.5 7-5"/><circle cx="4" cy="3.3" r="1.6" fill="currentColor" stroke="none"/><circle cx="11" cy="3.3" r="1.6" fill="currentColor" stroke="none"/></svg><span id="bn"></span></button><span id="vs">vs</span><button id="base" title="what to compare against">HEAD</button></div>
+  <nav id="tabs"><button data-t="changes">changes</button><button data-t="files">files</button></nav>
+  <div id="list"></div>
+  <div id="commit"><input id="cm" placeholder="commit message" spellcheck="false" autocomplete="off"><button id="cb" title="commit the ticked changes (↵)"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v3.75M8 10.75v3.75"/></svg><span id="cbn">commit</span></button></div>
+</aside>
+<main>
+  <header>
+    <div id="find"><svg class="ic" viewBox="0 0 16 16"><path d="M2.5 6V4A1.5 1.5 0 0 1 4 2.5h2M10 2.5h2A1.5 1.5 0 0 1 13.5 4v2M13.5 10v2a1.5 1.5 0 0 1-1.5 1.5h-2M6 13.5H4A1.5 1.5 0 0 1 2.5 12v-2"/><circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none"/></svg><input id="q" spellcheck="false" autocomplete="off" title="search (⌘P) · commands (⌘⇧P)"><div id="path"></div></div>
+    <span id="dot">●</span>
+    <span id="stat"></span>
+    <nav id="views"><button data-v="edit" title="edit (⌥1)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M5.25 6.5h3.5M5.25 9.5h5.5"/></svg></button><button data-v="diff" title="diff (⌥2)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M4.75 8h2.5M6 6.75v2.5M9 8h2.25"/></svg></button><button data-v="split" title="split (⌥3)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M8 3v10"/></svg></button></nav>
+    <button id="save" title="save (⌘S)"><svg class="ic" viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.75 8 9.75l3-3M2.5 11v1A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg></button>
+  </header>
+  <section id="panes" class="v-none">
+    <div id="ed" class="pane"><div id="edrow">
+      <div id="gut"><pre id="nums"></pre><div id="marks"></div></div>
+      <div id="stack"><pre id="hl" inert></pre><textarea id="ta" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+    </div></div>
+    <div id="df" class="pane"><div id="dfin"><div id="dfwin"></div></div><div id="dmsg" class="msg">no changes</div></div>
+    <div id="msg" class="msg"></div>
+    <div id="pal" hidden></div>
+  </section>
+</main>
+
+<script>
+//<pure>
+const LH = 18, CTX = 3, BIG = 500000, MAXD = 1500;
+const esc = s => s.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
+
+// ---- syntax: one regex per language family; groups are comment, string, number, identifier
+const KW = new Set(('as async await break case catch class const continue def default defer del delete do elif else enum export extends ' +
+  'false final finally fn for from func function go if impl implements import in instanceof interface is let match mod mut new nil None null of ' +
+  'package private protected pub public return self static struct super switch this throw trait True true try type typeof undefined use var void ' +
+  'while with yield False and or not lambda pass raise except then fi done esac end unless begin').split(' '));
+const CLIKE = { cls: ['tc', 'ts', 'tn'], re: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*(?:`|$))|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)/g };
+const HASH = { cls: ['tc', 'ts', 'tn'], re: /((?<![\w$&{'"\\])#.*)|("""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\b\d[\w.]*)|([A-Za-z_]\w*)/g };
+const MARKUP = { cls: ['tc', 'ts', 'tk'], re: /(<!--[\s\S]*?(?:-->|$))|("[^"\n]*")|(<\/?[A-Za-z][\w:.-]*|\/?>)/g };
+const MD = { cls: ['tc', 'ts', 'tk'], re: /(^```.*$)|(`[^`\n]+`)|(^#{1,6} .*$)/gm };
+const EXT = {};
+for (const [spec, exts] of [
+  [CLIKE, 'js mjs cjs ts mts tsx jsx json jsonc css scss less c h cc cpp hpp java go rs swift kt kts cs php dart scala zig m mm glsl proto'],
+  [HASH, 'py rb sh bash zsh fish yml yaml toml ini conf cfg pl r jl ex exs tf nix mk cmake dockerfile makefile gitignore env'],
+  [MARKUP, 'html htm xml svg vue svelte astro'], [MD, 'md mdx markdown'],
+]) for (const e of exts.split(' ')) EXT[e] = spec;
+const langOf = p => EXT[p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('.')) + 1).toLowerCase()] || null;
+
+// Returns one flat [class, text, class, text, ...] array per line.
+function tokenize(text, spec) {
+  const out = []; let cur = [];
+  const push = (c, s) => {
+    let i = 0, j;
+    while ((j = s.indexOf('\n', i)) >= 0) { if (j > i) cur.push(c, s.slice(i, j)); out.push(cur); cur = []; i = j + 1; }
+    if (i < s.length) cur.push(c, i ? s.slice(i) : s);
+  };
+  if (!spec) push('', text);
+  else {
+    const re = spec.re, cls = spec.cls; let last = 0, m; re.lastIndex = 0;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      if (m.index > last) push('', text.slice(last, m.index));
+      last = re.lastIndex;
+      push(m[1] != null ? cls[0] : m[2] != null ? cls[1] : m[3] != null ? cls[2] : KW.has(m[4]) ? 'tk' : text.charCodeAt(last) === 40 ? 'tf' : '', m[0]);
+    }
+    if (last < text.length) push('', text.slice(last));
+  }
+  out.push(cur);
+  return out;
+}
+
+const span = (c, s) => s ? c ? `<span class=${c}>${esc(s)}</span>` : esc(s) : '';
+// Render one tokenized line, wrapping characters [a, b) in <em> for intra-line highlights.
+function lineHTML(t, a = 0, b = 0) {
+  let h = '', x = 0;
+  for (let i = 0; i < t.length; i += 2) {
+    const c = t[i], s = t[i + 1], y = x + s.length;
+    if (a < b && a < y && b > x) {
+      const p = Math.max(a, x) - x, q = Math.min(b, y) - x;
+      h += span(c, s.slice(0, p)) + '<em>' + span(c, s.slice(p, q)) + '</em>' + span(c, s.slice(q));
+    } else h += span(c, s);
+    x = y;
+  }
+  return h;
+}
+const plainHTML = (s, a = 0, b = 0) => a < b ? esc(s.slice(0, a)) + '<em>' + esc(s.slice(a, b)) + '</em>' + esc(s.slice(b)) : esc(s);
+
+// Shared prefix/suffix of two lines, or null when they have too little in common to be worth marking.
+function intra(a, b) {
+  const la = a.length, lb = b.length, m = Math.min(la, lb);
+  let p = 0, s = 0, ws = 0;
+  while (p < m && a.charCodeAt(p) === b.charCodeAt(p)) p++;
+  while (s < m - p && a.charCodeAt(la - 1 - s) === b.charCodeAt(lb - 1 - s)) s++;
+  while (ws < p && a.charCodeAt(ws) <= 32) ws++;
+  return (p - ws + s) * 3 >= Math.max(la, lb) - ws ? [p, s] : null;
+}
+
+// Myers line diff. Returns sorted change blocks {a0,a1,b0,b1}: old lines [a0,a1) became new lines [b0,b1).
+function diff(a, b) {
+  let s = 0, ea = a.length, eb = b.length;
+  while (s < ea && s < eb && a[s] === b[s]) s++;
+  while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+  const n = ea - s, m = eb - s;
+  if (!n && !m) return [];
+  if (!n || !m) return [{ a0: s, a1: ea, b0: s, b1: eb }];
+  const max = Math.min(n + m, MAXD), off = max + 1, v = new Int32Array(2 * max + 3), trace = [];
+  let found = -1;
+  outer: for (let d = 0; d <= max; d++) {
+    trace.push(v.slice(off - d - 1, off + d + 2));
+    for (let k = -d; k <= d; k += 2) {
+      let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1, y = x - k;
+      while (x < n && y < m && a[s + x] === b[s + y]) { x++; y++; }
+      v[off + k] = x;
+      if (x >= n && y >= m) { found = d; break outer; }
+    }
+  }
+  if (found < 0) return [{ a0: s, a1: ea, b0: s, b1: eb }]; // too different: one big block
+  const ops = []; // reversed; 0 keep, 1 delete, 2 insert
+  let x = n, y = m;
+  for (let d = found; d > 0; d--) {
+    const t = trace[d], k = x - y, g = i => t[i + d + 1];
+    const pk = k === -d || (k !== d && g(k - 1) < g(k + 1)) ? k + 1 : k - 1, px = g(pk), py = px - pk;
+    while (x > px && y > py) { x--; y--; ops.push(0); }
+    if (x === px) { y--; ops.push(2); } else { x--; ops.push(1); }
+  }
+  const blocks = []; let blk = null;
+  x = s + x; y = s + y; // the d=0 snake is all keeps
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const o = ops[i];
+    if (!o) { if (blk) { blk.a1 = x; blk.b1 = y; blocks.push(blk); blk = null; } x++; y++; }
+    else { blk ||= { a0: x, a1: x, b0: y, b1: y }; if (o === 1) x++; else y++; }
+  }
+  if (blk) { blk.a1 = x; blk.b1 = y; blocks.push(blk); }
+  return blocks;
+}
+
+// Flatten blocks into display segments: 0 context, 1 deleted, 2 added, 3 collapsed gap (one row).
+function segments(blocks, total, expanded) {
+  const segs = []; let row = 0, a = 0, b = 0;
+  const add = (t, a, b, n, k) => { if (n > 0) { segs.push({ t, a, b, n, k, row }); row += t === 3 ? 1 : n; } };
+  const same = (a, b, n, first, last) => {
+    const lead = first ? 0 : CTX, trail = last ? 0 : CTX;
+    if (n <= lead + trail + 3 || expanded.has(a + lead)) return add(0, a, b, n);
+    add(0, a, b, lead); add(3, a + lead, b + lead, n - lead - trail); add(0, a + n - trail, b + n - trail, trail);
+  };
+  blocks.forEach((B, k) => {
+    same(a, b, B.a0 - a, !k, false);
+    add(1, B.a0, B.b0, B.a1 - B.a0, k); add(2, B.a1, B.b0, B.b1 - B.b0, k);
+    a = B.a1; b = B.b1;
+  });
+  same(a, b, total - a, false, true);
+  return { segs, rows: row };
+}
+//</pure>
+
+// ---- state
+const $ = id => document.getElementById(id), enc = encodeURIComponent;
+const ed = $('ed'), ta = $('ta'), hl = $('hl'), nums = $('nums'), marks = $('marks'), df = $('df'), dfwin = $('dfwin'),
+  panes = $('panes'), list = $('list'), q = $('q'), pal = $('pal'), main = document.querySelector('main');
+const mac = navigator.platform.startsWith('Mac');
+const R = new URLSearchParams(location.search).get('r') || '';
+const V = 5;
+const S = { root: '', pick: '', note: '', noteBad: false, upstream: '', ahead: 0, behind: 0, stash: 0, dirty: [], skip: new Set, ask: '', recent: [], dirs: [], retry: '', stale: false, files: [], lower: [], status: {}, tree: null, cd: new Set, branch: '', base: 'HEAD', bad: false, tab: '', view: localStorage.view || 'split', path: '', toggled: new Set, sel: 0 };
+const E = { lines: [''], tok: null, n: 1, len: 0, plain: false, spec: null, blocks: [], segs: [], rows: 0, s: -1, e: -1, ds: -1, de: -1, cost: 0, expanded: new Set, k: -1, dirty: false };
+const bufs = new Map; let cur = null, L = [], sig = '', booted = false;
+const api = (u, o) => fetch(u, o).then(r => r.json());
+const isDirty = b => b.text !== b.saved;
+const chw = (() => { const s = document.createElement('span'); s.textContent = 'x'.repeat(100); s.style.cssText = 'position:absolute;visibility:hidden'; document.body.append(s); const w = s.getBoundingClientRect().width / 100; s.remove(); return w; })();
+
+// ---- sidebar
+function buildTree() {
+  S.tree = { d: new Map, f: [] }; S.cd = new Set;
+  for (const p of S.files) {
+    const parts = p.split('/'); let n = S.tree;
+    for (let i = 0; i < parts.length - 1; i++) { let c = n.d.get(parts[i]); if (!c) n.d.set(parts[i], c = { d: new Map, f: [] }); n = c; }
+    n.f.push(p);
+  }
+  for (const p in S.status) for (let i = p.indexOf('/'); i > 0; i = p.indexOf('/', i + 1)) S.cd.add(p.slice(0, i));
+  const dirs = new Set;
+  for (const p of S.files) for (let i = p.indexOf('/'); i > 0; i = p.indexOf('/', i + 1)) dirs.add(p.slice(0, i));
+  S.dirs = [...dirs];
+}
+const isOpen = dir => (S.files.length <= 300) !== S.toggled.has(dir);
+
+// ---- icons: folders are a cut-corner tile that doubles as the disclosure arrow; files are a square tinted by language
+const svg = d => `<svg class=ic viewBox="0 0 16 16">${d}</svg>`;
+const TILE = 'M2.5 4.5a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l2.8 2.8a2 2 0 0 1 .6 1.4v4.2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z';
+const IC = {
+  dir: svg(`<path d="${TILE}" fill="currentColor" fill-opacity=".3"/><path d="M7 5.75 9.25 8 7 10.25"/>`),
+  open: svg(`<path d="${TILE}"/><path d="M5.75 7 8 9.25 10.25 7"/>`),
+};
+const HUE = { js: 95, mjs: 95, cjs: 95, jsx: 75, ts: 250, mts: 250, tsx: 235, json: 60, css: 300, scss: 340, less: 320, html: 35, htm: 35, vue: 155, svelte: 30, md: 215, mdx: 215,
+  py: 165, rb: 15, go: 200, rs: 50, java: 30, kt: 290, swift: 40, c: 260, h: 260, cpp: 275, hpp: 275, cs: 135, php: 280, sh: 130, bash: 130, zsh: 130, yml: 5, yaml: 5, toml: 55,
+  sql: 185, svg: 325, png: 325, jpg: 325, gif: 325, lock: -1, txt: -1, log: -1 };
+function square(ext) {
+  let h = ext ? HUE[ext] : -1;
+  if (h === undefined) { h = 0; for (let i = 0; i < ext.length; i++) h = (h * 31 + ext.charCodeAt(i)) % 360; }
+  return `<i class=sq style="background:oklch(.72 ${h < 0 ? 0.01 : 0.14} ${h})"></i>`;
+}
+const attr = s => esc(s).replace(/"/g, '&quot;');
+// Square, then the stem (which may be cut short), then the extension (which never is).
+function nameHTML(p) {
+  const n = p.slice(p.lastIndexOf('/') + 1), d = n.lastIndexOf('.'), ext = d > 0 ? n.slice(d + 1) : '';
+  return `${square(ext.toLowerCase())}<span class=nm>${esc(d > 0 ? n.slice(0, d) : n)}</span>${ext ? `<span class=ex>.${esc(ext)}</span>` : ''}`;
+}
+const statusHTML = p => { const c = S.status[p] || '', b = bufs.get(p); return `<span class="st s${c === '?' ? 'A' : c}">${(b ? isDirty(b) : p in D) ? '● ' : ''}${c === '?' ? 'U' : c}</span>`; };
+
+function renderSide() {
+  const changes = Object.keys(S.status).sort(), dirty = new Set(S.dirty);
+  let h = ''; L = [];
+  const file = (p, d, flat) => {
+    const i = p.lastIndexOf('/'), mine = flat && dirty.has(p), off = mine && S.skip.has(p);
+    L.push(p);
+    return `<div class="row${p === S.path ? ' on' : ''}${off ? ' off' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">` +
+      (flat ? `<span class=ck ${mine ? `data-ck title="include in the next commit"` : ''}>${mine ? off ? '·' : '✓' : ''}</span>` : '') +
+      nameHTML(p) + (flat ? `<span class=dr>${esc(p.slice(0, Math.max(i, 0)))}</span>` : '') +
+      (mine ? S.ask === p ? `<span class="dc ask" data-dc>discard?</span>` : `<span class=dc data-dc title="discard this file's changes">↺</span>` : '') +
+      statusHTML(p) + '</div>';
+  };
+  const walk = (n, pre, d) => {
+    for (let [name, c] of n.d) {
+      // A folder holding nothing but one folder is shown joined with it: src/app/core
+      while (c.d.size === 1 && !c.f.length) { const [k, v] = c.d.entries().next().value; name += '/' + k; c = v; }
+      const p = pre + name, open = isOpen(p);
+      L.push(p + '/');
+      h += `<div class="row dir${S.cd.has(p) ? ' ch' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">${open ? IC.open : IC.dir}<span class=nm>${esc(name)}</span></div>`;
+      if (open) walk(c, p + '/', d + 1);
+    }
+    for (const p of n.f) h += file(p, d, false);
+  };
+  if (S.tab === 'changes') for (const p of changes) h += file(p, 0, true);
+  else if (S.tree) walk(S.tree, '', 0);
+  list.innerHTML = h || `<div class="row none">${S.tab === 'changes' ? 'no changes' : 'no files'}</div>`;
+  for (const b of $('tabs').querySelectorAll('button')) { const t = b.dataset.t; b.className = t === S.tab ? 'on' : ''; b.textContent = t === 'changes' ? `changes ${changes.length}` : `files ${S.files.length}`; }
+  renderCommit(); persistSoon();
+}
+
+const toCommit = () => S.dirty.filter(p => !S.skip.has(p));
+function renderCommit() {
+  const n = toCommit().length;
+  $('cbn').textContent = n ? `commit ${n}` : 'commit'; $('cb').className = n ? 'has' : '';
+}
+
+// The git context at the top of the sidebar: repo, sync state, current branch, what it is compared against.
+function renderTop() {
+  $('rn').textContent = S.root ? S.root.slice(S.root.lastIndexOf('/') + 1) : 'open a repository';
+  $('repo').title = S.root + '\nopen another repository';
+  $('bn').textContent = S.root ? S.branch || 'detached' : '';
+  $('base').textContent = S.root ? S.base : ''; $('vs').textContent = S.root ? 'vs' : '';
+  $('sync').textContent = !S.root ? '' : S.upstream ? `↓${S.behind} ↑${S.ahead}` : '↑ new';
+  $('sync').title = S.upstream ? `${S.behind} to pull, ${S.ahead} to push (${S.upstream})` : 'this branch is not on the remote yet';
+  for (const [id, on] of [['repo'], ['sync', S.behind || S.ahead], ['branch'], ['base']])
+    $(id).className = (S.pick === id ? 'on ' : '') + (on ? 'has ' : '') + (id === 'base' && S.bad ? 'bad' : '');
+  renderCommit();
+}
+
+// Open a folder in the tree and bring it into view.
+function reveal(dir) {
+  S.tab = 'files';
+  for (let i = dir.indexOf('/'); ; i = dir.indexOf('/', i + 1)) {
+    const p = i < 0 ? dir : dir.slice(0, i);
+    if (!isOpen(p)) S.toggled.has(p) ? S.toggled.delete(p) : S.toggled.add(p);
+    if (i < 0) break;
+  }
+  renderSide();
+  const row = list.children[L.findIndex(x => x === dir + '/' || x.startsWith(dir + '/'))];
+  if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('sel'); }
+}
+function fold(open) { S.toggled = (S.files.length <= 300) === open ? new Set : new Set(S.dirs); renderSide(); }
+function showTab(t) { S.tab = t; renderSide(); }
+
+// ---- palette: one box under the search bar for finding things, running commands, and every picker
+let P = [], refsCache = null, grepTimer = 0;
+const recents = () => { try { return JSON.parse(localStorage.repos || '[]'); } catch { return []; } };
+const HINT = { find: 'search files, folders and text  ·  > for commands', repo: 'search folders, or type a path', branch: 'switch to branch, or type a new name', base: 'compare against: branch, tag, commit', sync: 'sync with remote' };
+function pick(mode, note) {
+  S.pick = mode || ''; S.sel = 0; q.value = ''; refsCache = null; S.note = ''; S.noteBad = false; S.retry = '';
+  clearTimeout(grepTimer);
+  q.placeholder = note || HINT[S.pick] || '';
+  pal.hidden = !S.pick; main.classList.toggle('finding', !!S.pick);
+  renderTop();
+  if (S.pick) { q.focus(); loadPick(); } else if (document.activeElement === q) q.blur();
+}
+const loadPick = () => S.pick === 'repo' ? loadRepo() : S.pick === 'find' ? loadFind() : loadMenu();
+const firstRunnable = () => { if (!P[S.sel] || P[S.sel].note || 'head' in P[S.sel]) S.sel = Math.max(0, P.findIndex(x => !x.note && !('head' in x))); };
+
+const K = k => (mac ? '⌘' : 'ctrl ') + k;
+const sync = op => { pick('sync'); gitOp(op); };
+const commands = () => [
+  ['save file', K('S'), save],
+  ['commit', toCommit().length ? toCommit().length + ' files' : '', () => { pick(); $('cm').focus(); }],
+  ['fetch', S.upstream, () => sync('fetch')],
+  ['pull', S.behind ? '↓' + S.behind : '', () => sync('pull')],
+  [S.upstream ? 'push' : 'publish branch', S.ahead ? '↑' + S.ahead : '', () => sync('push')],
+  ['switch branch', S.branch, () => pick('branch')],
+  ['new branch', '', () => pick('branch')],
+  ['compare against', S.base, () => pick('base')],
+  ['open repository', K('O'), () => pick('repo')],
+  ['view: edit', '⌥1', () => setView('edit')], ['view: diff', '⌥2', () => setView('diff')], ['view: split', '⌥3', () => setView('split')],
+  ['next change', '⌥↓', () => jump(1)], ['previous change', '⌥↑', () => jump(-1)],
+  ['show changes', '', () => showTab('changes')], ['show files', '', () => showTab('files')],
+  ['collapse all folders', '', () => { S.tab = 'files'; fold(false); }], ['expand all folders', '', () => { S.tab = 'files'; fold(true); }],
+  ...(S.stash ? [['restore stashed changes', S.stash, () => sync('unstash')]] : []),
+  ...(cur && S.dirty.includes(S.path) ? [['discard changes in this file', 'asks first', () => { S.tab = 'changes'; S.ask = S.path; renderSide(); }]] : []),
+];
+
+function rank(low, src, lower, max) {
+  const hits = [];
+  for (let i = 0; i < src.length; i++) {
+    const l = lower[i], at = l.lastIndexOf(low);
+    let score = at < 0 ? -1 : at > l.lastIndexOf('/') ? 0 : 1;
+    if (score < 0) { let j = 0; for (let k = 0; k < l.length && j < low.length; k++) if (l[k] === low[j]) j++; if (j === low.length) score = 2; }
+    if (score >= 0) hits.push([score, l.length, src[i]]);
+  }
+  return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(h => h[2]);
+}
+const fileItem = p => ({ file: p, run: () => open(p) });
+function loadFind() {
+  clearTimeout(grepTimer);
+  const raw = q.value, items = [];
+  if (raw.startsWith('>')) {
+    const low = raw.slice(1).trim().toLowerCase();
+    for (const [label, tag, run] of commands()) if (label.toLowerCase().includes(low)) items.push({ label, tag, run });
+    if (!items.length) items.push({ label: 'no such command', note: true });
+  } else {
+    const v = raw.trim(), low = v.toLowerCase();
+    if (!v) {
+      const known = new Set(S.files), rec = S.recent.filter(p => p !== S.path && known.has(p)).slice(0, 8);
+      if (rec.length) items.push({ head: 'recent' }, ...rec.map(fileItem));
+      items.push({ head: 'type to search files, folders and text  ·  > lists commands' });
+    } else {
+      const files = rank(low, S.files, S.lower, 10), dirs = S.dirs.filter(d => d.toLowerCase().includes(low)).sort((a, b) => a.length - b.length).slice(0, 5);
+      if (files.length) items.push({ head: 'files' }, ...files.map(fileItem));
+      if (dirs.length) items.push({ head: 'folders' }, ...dirs.map(d => ({ dir: d, run: () => reveal(d) })));
+      if (v.length >= 2) { items.push({ label: 'searching text…', note: true }); grepTimer = setTimeout(() => grep(v, items), 160); }
+      else if (!items.length) items.push({ label: 'nothing found', note: true });
+    }
+  }
+  P = items; firstRunnable(); drawPick();
+}
+async function grep(v, items) {
+  const j = await api(`/api/grep?r=${enc(R)}&q=${enc(v)}`).catch(() => ({ hits: [] }));
+  if (S.pick !== 'find' || q.value.trim() !== v) return;
+  items.pop(); // the "searching" line
+  const low = v.toLowerCase();
+  if (j.hits?.length) items.push({ head: 'text' + (j.more ? ' — first ' + j.hits.length : '') }, ...j.hits.map(h => {
+    const at = h.text.toLowerCase().indexOf(low), name = h.path.slice(h.path.lastIndexOf('/') + 1);
+    return { html: at < 0 ? esc(h.text) : esc(h.text.slice(0, at)) + '<em>' + esc(h.text.slice(at, at + v.length)) + '</em>' + esc(h.text.slice(at + v.length)), tag: `${name}:${h.line}`, title: h.path, run: () => openAt(h.path, h.line - 1) };
+  }));
+  if (!items.length) items.push({ label: 'nothing found', note: true });
+  P = items; firstRunnable(); drawPick();
+}
+async function openAt(p, line) { await open(p); if (S.path === p && cur && !cur.binary) goto(line); }
+
+const ago = w => { const m = /^(\d+) (\w)(\w*)/.exec(w || ''); return m ? m[1] + (m[2] === 'm' && m[3][0] === 'o' ? 'mo' : m[2]) : ''; };
+const track = t => (t || '').replace(/ahead (\d+)/, '↑$1').replace(/behind (\d+)/, '↓$1').replace(', ', ' ');
+async function loadMenu() {
+  const mode = S.pick, v = q.value.trim(), low = v.toLowerCase(), has = n => n.toLowerCase().includes(low);
+  const items = [], stash = S.stash ? [{ label: 'restore stashed changes', tag: S.stash, run: () => gitOp('unstash') }] : [];
+  const section = (title, rows) => { if (rows.length) items.push(...(title ? [{ head: title }] : []), ...rows); };
+  if (mode === 'sync') items.push(
+    { label: 'fetch', tag: S.upstream, run: () => gitOp('fetch') },
+    { label: 'pull', tag: S.behind ? '↓' + S.behind : '', run: () => gitOp('pull') },
+    { label: S.upstream ? 'push' : 'publish branch', tag: S.ahead ? '↑' + S.ahead : '', run: () => gitOp('push') }, ...stash);
+  else {
+    const j = refsCache ||= await api('/api/refs?r=' + enc(R));
+    if (S.pick !== mode || q.value.trim() !== v) return;
+    const base = mode === 'base', go = n => base ? setBase(n) : n === S.branch ? pick() : gitOp('checkout', n);
+    const local = new Set(j.branches.map(b => b.name));
+    const row = b => ({ label: b.name, tag: [b.name === S.branch ? 'current' : base && b.name === S.base ? 'vs' : track(b.track), ago(b.when)].filter(Boolean).join(' · '), run: () => go(b.name) });
+    if (base) section('', ['HEAD', S.upstream].filter(n => n && has(n)).map(n => ({ label: n, tag: n === 'HEAD' ? 'last commit' : 'remote', run: () => setBase(n) })));
+    else {
+      if (S.retry) items.push({ label: `stash changes, switch to ${S.retry}`, run: () => gitOp('stashswitch', S.retry) });
+      items.push(...stash);
+    }
+    section('local', j.branches.filter(b => has(b.name)).map(row));
+    // When switching, a remote branch you already have locally is just noise.
+    section('remote', j.remotes.filter(b => has(b.name) && (base || !local.has(b.name.slice(b.name.indexOf('/') + 1)))).map(row));
+    if (base) section('commits', j.commits.filter(c => has(c.subject) || has(c.sha)).map(c => ({ label: c.subject, tag: `${c.sha} · ${ago(c.when)}`, run: () => setBase(c.sha) })));
+    if (v && !local.has(v)) items.push(base ? { label: v, tag: 'tag or commit', run: () => setBase(v) } : { label: `create branch ${v}`, tag: 'new', run: () => gitOp('create', v) });
+  }
+  for (const l of S.note.split('\n')) if (l.trim()) items.push({ label: l, note: true });
+  P = items; firstRunnable(); drawPick();
+}
+function setBase(ref) { S.base = ref; pick(); refresh(); }
+const post = (op, args = {}) => api(`/api/git?r=${enc(R)}&op=${op}`, { method: 'POST', headers: { 'x-diffed': '1' }, body: JSON.stringify(args) }).catch(() => ({ ok: false, out: 'request failed' }));
+async function gitOp(op, ref = '') {
+  S.note = op === 'stashswitch' ? 'stashing…' : op + '…'; S.noteBad = false; loadMenu();
+  const j = await post(op, { ref });
+  refsCache = null; S.retry = op === 'checkout' && !j.ok && /overwritten|stash/.test(j.out) ? ref : '';
+  await refresh();
+  if (j.ok && /^(checkout|stashswitch|create)$/.test(op)) return pick();
+  S.note = j.out || (j.ok ? 'done' : 'failed'); S.noteBad = !j.ok;
+  if (S.pick && S.pick !== 'find' && S.pick !== 'repo') loadMenu();
+}
+// Failures from actions outside a menu surface in the sync menu, where git's messages live.
+function report(j) { if (j.ok) return; pick('sync'); S.note = j.out || 'failed'; S.noteBad = true; loadMenu(); }
+
+async function commit() {
+  const paths = toCommit(), message = $('cm').value.trim();
+  if (!paths.length) return;
+  if (!message) return $('cm').focus();
+  for (const [p, b] of bufs) if (isDirty(b) && !b.gone && paths.includes(p)) await write(p, b); // commit what is on screen
+  const j = await post('commit', { message, paths });
+  if (j.ok) { $('cm').value = ''; S.skip.clear(); }
+  await refresh(); report(j);
+}
+async function discard(p) {
+  const b = bufs.get(p); if (b) b.text = b.saved; // drop unsaved edits too
+  if (b === cur) ta.value = b.text;
+  delete D[p]; S.ask = '';
+  const j = await post('discard', { paths: [p] });
+  await refresh(); renderSide(); report(j);
+}
+
+async function loadRepo() {
+  const v = q.value, isPath = /^[~\/]/.test(v), low = v.toLowerCase();
+  const rec = isPath ? [] : recents().filter(r => r !== S.root && r.toLowerCase().includes(low));
+  const j = await api('/api/dirs?path=' + enc(isPath ? v : (S.root ? S.root.slice(0, S.root.lastIndexOf('/') + 1) : '~/') + v));
+  if (S.pick !== 'repo' || q.value !== v) return;
+  const up = isPath && j.dir.length > 1 ? [{ path: j.dir.slice(0, j.dir.lastIndexOf('/', j.dir.length - 2)) || '/', up: true }] : [];
+  P = [{ browse: true }, ...up, ...rec.map(path => ({ path, git: true, recent: true })), ...j.items.map(i => ({ path: j.dir + i.name, git: i.git })).filter(i => !rec.includes(i.path) && i.path !== S.root)];
+  S.sel = v && P.length > 1 + up.length ? 1 + up.length : 0; drawPick();
+}
+function drawPick() {
+  pal.innerHTML = P.map((x, i) => {
+    const row = `<div class="row${i === S.sel ? ' sel' : ''}" data-i=${i}`;
+    if (x.note) return `<div class="row note${S.noteBad ? ' bad' : ''}" title="${attr(x.label)}"><span class=nm>${esc(x.label)}</span></div>`;
+    if ('head' in x) return `<div class="row head">${esc(x.head)}</div>`;
+    if (x.file) return `${row} title="${attr(x.file)}">${nameHTML(x.file)}<span class=dr>${esc(x.file.slice(0, Math.max(0, x.file.lastIndexOf('/'))))}</span>${statusHTML(x.file)}</div>`;
+    if (x.dir) return `${row}>${IC.dir}<span class=nm>${esc(x.dir.slice(x.dir.lastIndexOf('/') + 1))}</span><span class=dr>${esc(x.dir.slice(0, Math.max(0, x.dir.lastIndexOf('/'))))}</span></div>`;
+    if (x.html) return `${row} title="${attr(x.title)}"><span class="nm code">${x.html}</span><span class="st dim">${esc(x.tag)}</span></div>`;
+    if (x.label) return `${row} title="${attr(x.label)}"><span class=nm>${esc(x.label)}</span><span class="st dim">${esc(String(x.tag || ''))}</span></div>`;
+    if (x.browse || x.up) return `${row}>${x.up ? IC.open : ''}<span class=nm>${x.up ? '..' : 'choose folder…'}</span></div>`;
+    const at = x.path.lastIndexOf('/');
+    return `${row}>${IC.dir}<span class=nm>${esc(x.path.slice(at + 1))}</span><span class=dr>${x.recent ? esc(x.path.slice(0, at)) : ''}</span><span class="st ${x.git ? 'sG' : 'dim'}">${x.git ? 'git' : ''}</span></div>`;
+  }).join('');
+  pal.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+}
+// Enter runs the selected row. In the repo picker a repo opens and a plain folder is entered; Tab always enters.
+function choose(x, descend) {
+  if (!x) { if (S.pick === 'repo' && /^[~\/]/.test(q.value)) openRepo(q.value); return; }
+  if (x.note || 'head' in x) return;
+  if (x.run) { const was = S.pick; x.run(); if (was === 'find' && S.pick === 'find') pick(); return; }
+  if (x.browse) return browse();
+  if (x.git && !descend) return openRepo(x.path);
+  q.value = x.path.replace(/\/$/, '') + '/'; q.scrollLeft = q.scrollWidth; loadPick();
+}
+// The system folder dialog; where there is none, fall back to browsing from the home folder.
+async function browse() {
+  const j = await api('/api/choose', { method: 'POST', headers: { 'x-diffed': '1' } });
+  if (j.path) openRepo(j.path); else if (j.unsupported) { q.value = '~/'; loadPick(); }
+}
+const openRepo = p => { persist(); location.href = '/?r=' + enc(p); };
+for (const id of ['repo', 'sync', 'branch', 'base']) $(id).onclick = () => { if (S.root || id === 'repo') pick(S.pick === id ? '' : id); };
+
+pal.onmousedown = e => e.preventDefault(); // keep the caret in the search box
+pal.onclick = e => { const r = e.target.closest('[data-i]'); if (r) choose(P[r.dataset.i]); };
+q.onfocus = () => { if (!S.pick) pick('find'); };
+q.onblur = () => setTimeout(() => { if (S.pick && S.root && document.activeElement !== q && document.hasFocus()) pick(); });
+q.oninput = () => { if (!S.pick) { const v = q.value; pick('find'); q.value = v; } S.sel = 0; loadPick(); pal.scrollTop = 0; };
+q.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const d = e.key === 'ArrowDown' ? 1 : -1; let i = S.sel + d;
+    while (P[i] && (P[i].note || 'head' in P[i])) i += d;
+    if (P[i]) S.sel = i;
+    drawPick();
+  } else if (e.key === 'Enter' || (e.key === 'Tab' && S.pick === 'repo')) { e.preventDefault(); choose(P[S.sel], e.key === 'Tab'); }
+  else if (e.key === 'Escape' && S.root) { pick(); ta.focus(); }
+};
+
+list.onclick = e => {
+  const r = e.target.closest('[data-i]'); if (!r) return;
+  const p = L[r.dataset.i], t = e.target.dataset;
+  if ('ck' in t) { S.skip.has(p) ? S.skip.delete(p) : S.skip.add(p); return renderSide(); }
+  if ('dc' in t) { if (S.ask === p) return discard(p); S.ask = p; return renderSide(); } // second click confirms
+  if (S.ask) { S.ask = ''; renderSide(); }
+  if (p.endsWith('/')) { const d = p.slice(0, -1); S.toggled.has(d) ? S.toggled.delete(d) : S.toggled.add(d); renderSide(); }
+  else open(p);
+};
+$('cb').onclick = commit;
+$('cm').oninput = () => persistSoon();
+$('cm').onkeydown = e => { if (e.key === 'Enter') commit(); else if (e.key === 'Escape') ta.focus(); };
+$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) showTab(t); };
+
+// ---- memory: a refresh brings back the same view, including edits that were never saved
+const KEY = 'diffed:' + R;
+let D = {}, saved = {}, ptimer = 0; // D: unsaved text of files not opened yet in this page load
+try { saved = JSON.parse(localStorage[KEY] || '{}'); } catch { /* start fresh */ }
+function persist() {
+  if (!S.root || S.stale) return;
+  const drafts = { ...D };
+  for (const [p, b] of bufs) if (isDirty(b) && !b.gone && !b.binary) drafts[p] = b.text; else delete drafts[p];
+  const state = { base: S.base, tab: S.tab, toggled: [...S.toggled], skip: [...S.skip], recent: S.recent, cm: $('cm').value, path: S.path,
+    top: ed.scrollTop, left: ed.scrollLeft, dtop: df.scrollTop, sel: [ta.selectionStart, ta.selectionEnd], drafts };
+  try { localStorage[KEY] = JSON.stringify(state); } catch { try { localStorage[KEY] = JSON.stringify({ ...state, drafts: {} }); } catch { /* storage full */ } }
+}
+function persistSoon() { clearTimeout(ptimer); ptimer = setTimeout(persist, 400); }
+function restore() {
+  S.base = saved.base || 'HEAD'; S.tab = saved.tab || ''; S.toggled = new Set(saved.toggled); S.skip = new Set(saved.skip);
+  S.recent = saved.recent || []; $('cm').value = saved.cm || ''; D = saved.drafts || {};
+}
+addEventListener('pagehide', persist);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+
+// ---- loading
+const fileURL = p => `/api/file?r=${enc(R)}&path=${enc(p)}&base=${enc(S.base)}`;
+async function getFile(p) {
+  const j = await api(fileURL(p));
+  j.crlf = !!j.text && j.text.includes('\r\n');
+  if (j.text) j.text = j.text.replace(/\r\n/g, '\n');
+  if (j.head) j.head = j.head.replace(/\r\n/g, '\n');
+  return j;
+}
+
+async function refresh() {
+  const j = await api(`/api/state?r=${enc(R)}&base=${enc(S.base)}`), s = JSON.stringify(j);
+  if (j.error) return;
+  if (j.v !== V) { S.stale = true; cur = null; return show(); }
+  if (s !== sig) {
+    sig = s; Object.assign(S, j); S.lower = j.files.map(f => f.toLowerCase()); buildTree();
+    S.tab ||= Object.keys(j.status).length ? 'changes' : 'files';
+    renderTop(); renderSide(); if (S.pick && S.pick !== 'repo' && S.pick !== 'find') loadMenu();
+  }
+  for (const [p, b] of bufs) if (b !== cur && !isDirty(b)) bufs.delete(p); // unedited buffers reload on next open
+  if (cur) reload();
+  else if (!booted) {
+    booted = true;
+    const p = decodeURIComponent(location.hash.slice(1)) || saved.path || Object.keys(S.status).sort().find(p => S.status[p] !== 'D') || '';
+    if (!p) return show();
+    await open(p);
+    if (p === saved.path && cur) { // back to the same spot
+      ed.scrollTop = saved.top || 0; ed.scrollLeft = saved.left || 0; df.scrollTop = saved.dtop || 0;
+      if (saved.sel) ta.setSelectionRange(saved.sel[0], saved.sel[1]);
+      paint(true);
+    }
+  }
+}
+
+async function open(p) {
+  if (p === S.path && cur) return;
+  keepScroll();
+  S.path = p;
+  const h = '#' + enc(p).replace(/%2F/g, '/');
+  if (location.hash !== h) location.hash = h;
+  let b = bufs.get(p);
+  if (!b) {
+    const j = await getFile(p);
+    if (S.path !== p) return;
+    const t = j.text ?? '', sp = /^( {2,8})\S/m.exec(t);
+    b = { text: t, saved: t, gone: j.text == null, head: j.head, binary: j.binary, crlf: j.crlf, indent: /^\t/m.test(t) ? '\t' : sp ? sp[1] : '  ', hl: null, ht: null, hlen: 0, top: 0, left: 0, dtop: 0, dleft: 0 };
+    if (p in D) { // unsaved text from before a refresh
+      if (!b.binary && D[p] !== b.text) { b.text = D[p]; if (b.gone) { b.gone = false; b.saved = null; } }
+      delete D[p];
+    }
+    bufs.set(p, b);
+  }
+  S.recent = [p, ...S.recent.filter(x => x !== p)].slice(0, 30);
+  cur = b; E.expanded = new Set; E.k = -1;
+  show(); renderSide();
+  ed.scrollTop = b.top; ed.scrollLeft = b.left; df.scrollTop = b.dtop; df.scrollLeft = b.dleft;
+  paint(true);
+}
+
+// Pick up changes made on disk or in git without clobbering unsaved edits.
+async function reload() {
+  const b = cur, j = await getFile(S.path);
+  if (cur !== b) return;
+  let changed = j.binary !== b.binary;
+  b.binary = j.binary;
+  if (j.head !== b.head) { b.head = j.head; b.hl = b.ht = null; changed = true; }
+  if (!isDirty(b) && ((j.text ?? '') !== b.text || (j.text == null) !== b.gone)) { b.text = b.saved = j.text ?? ''; b.gone = j.text == null; b.crlf = j.crlf; changed = true; }
+  if (!changed) return;
+  const a = ta.selectionStart, z = ta.selectionEnd; keepScroll();
+  show();
+  if (document.activeElement === ta) ta.setSelectionRange(a, z);
+  ed.scrollTop = b.top; ed.scrollLeft = b.left; df.scrollTop = b.dtop;
+  paint(true);
+}
+
+function keepScroll() { if (cur) { cur.top = ed.scrollTop; cur.left = ed.scrollLeft; cur.dtop = df.scrollTop; cur.dleft = df.scrollLeft; } }
+
+function show() {
+  const b = cur, p = S.path, i = p.lastIndexOf('/');
+  $('path').title = p;
+  $('path').innerHTML = `<span class=dim>${esc(p.slice(0, i + 1))}</span><span>${esc(p.slice(i + 1))}</span>`;
+  document.title = p ? p.slice(i + 1) + ' — diffed' : 'diffed';
+  const msg = S.stale ? 'diffed was updated\n\nstop the server and start it again:\nnode diffed.mjs' : !b ? `no file open\n\n${mac ? '⌘' : 'ctrl '}P  find file\n${mac ? "⌘" : "ctrl "}O  open repo\n${mac ? '⌘' : 'ctrl '}S  save\n${mac ? '⌥' : 'alt '}↑↓  jump between changes` : b.binary ? 'binary or too large to show' : b.gone && b.head == null ? 'not found' : '';
+  $('msg').textContent = msg;
+  panes.className = msg ? 'v-none' : 'v-' + (b.gone ? 'diff' : S.view);
+  for (const v of $('views').children) v.className = v.dataset.v === S.view ? 'on' : '';
+  if (msg) { $('stat').textContent = ''; main.classList.remove('dirty'); return; }
+  if (ta.value !== b.text) ta.value = b.text;
+  ta.readOnly = b.gone;
+  E.plain = b.text.length > BIG; E.spec = langOf(p);
+  ed.classList.toggle('plain', E.plain);
+  syncText(); syncDiff();
+}
+
+// ---- editor: a transparent textarea stacked over a highlighted, windowed <pre>
+function syncText() {
+  const b = cur;
+  if (!b.gone) b.text = ta.value;
+  const lines = E.lines = b.text.split('\n');
+  E.n = lines.length;
+  E.tok = E.plain ? null : tokenize(b.text, E.spec);
+  let m = 0;
+  for (const l of lines) {
+    let n = l.length;
+    if (n + 40 > m && l.charCodeAt(0) === 9) { let t = 1; while (l.charCodeAt(t) === 9) t++; n += 3 * t; }
+    if (n > m) m = n;
+  }
+  E.len = m; E.s = -1;
+  panes.style.setProperty('--n', E.n);
+  panes.style.setProperty('--len', m);
+  const d = isDirty(b);
+  main.classList.toggle('dirty', d);
+  if (d !== E.dirty) { E.dirty = d; renderSide(); }
+}
+
+function paintEd(force) {
+  const h = ed.clientHeight; if (!h || !cur) return;
+  const top = ed.scrollTop, vs = Math.floor(top / LH), ve = Math.ceil((top + h) / LH);
+  if (!force && E.s >= 0 && E.s <= Math.max(0, vs - 10) && E.e >= Math.min(E.n, ve + 10)) return;
+  const s = E.s = Math.max(0, vs - 50), e = E.e = Math.min(E.n, ve + 50);
+  let html = '', num = '';
+  for (let i = s; i < e; i++) num += i + 1 + '\n';
+  if (E.tok) for (let i = s; i < e; i++) html += lineHTML(E.tok[i] || []) + '\n';
+  hl.innerHTML = html; nums.textContent = num;
+  hl.style.top = nums.style.top = s * LH + 'px';
+}
+
+// ---- diff
+function syncDiff() {
+  const b = cur, t0 = performance.now();
+  if (!b.hl) {
+    b.hl = b.head == null ? [] : b.head.split('\n');
+    b.ht = b.head == null || b.head.length > BIG ? null : tokenize(b.head, E.spec);
+    b.hlen = b.hl.reduce((m, l) => l.length > m ? l.length : m, 0);
+  }
+  const A = b.hl, B = b.gone ? [] : E.lines;
+  E.blocks = b.head == null ? [{ a0: 0, a1: 0, b0: 0, b1: B.length }] : b.gone ? [{ a0: 0, a1: A.length, b0: 0, b1: 0 }] : diff(A, B);
+  layoutDiff();
+  let add = 0, del = 0, h = '';
+  for (const k of E.blocks) { add += k.b1 - k.b0; del += k.a1 - k.a0; }
+  $('stat').innerHTML = add || del ? `<b>+${add}</b> <i>−${del}</i>` : '';
+  for (const k of E.blocks.slice(0, 3000)) h += k.b1 > k.b0
+    ? `<div class="mk${k.a1 > k.a0 ? ' m' : ''}" style="top:${k.b0 * LH}px;height:${(k.b1 - k.b0) * LH}px"></div>`
+    : `<div class="mk d" style="top:${k.b0 * LH - 1}px;height:2px"></div>`;
+  marks.innerHTML = h;
+  E.cost = performance.now() - t0;
+}
+
+function layoutDiff() {
+  const b = cur, v = segments(E.blocks, b.hl.length, E.expanded);
+  E.segs = v.segs; E.rows = v.rows; E.ds = -1;
+  df.classList.toggle('same', !E.blocks.length);
+  panes.style.setProperty('--rows', E.blocks.length ? E.rows : 0);
+  panes.style.setProperty('--dlen', Math.max(E.len, b.hlen));
+  panes.style.setProperty('--w', Math.max(3, String(Math.max(E.n, b.hl.length)).length));
+  paintDf(true);
+}
+
+function paintDf(force) {
+  const h = df.clientHeight; if (!h || !cur) return;
+  if (!E.blocks.length) { dfwin.innerHTML = ''; return; }
+  const top = df.scrollTop, vs = Math.floor(top / LH), ve = Math.ceil((top + h) / LH);
+  if (!force && E.ds >= 0 && E.ds <= Math.max(0, vs - 10) && E.de >= Math.min(E.rows, ve + 10)) return;
+  const s = E.ds = Math.max(0, vs - 50), e = E.de = Math.min(E.rows, ve + 50), segs = E.segs;
+  const A = cur.hl, B = E.lines, at = cur.ht, bt = E.tok;
+  const code = (tok, lines, i, x, y) => tok ? lineHTML(tok[i] || [], x, y) : plainHTML(lines[i] ?? '', x, y);
+  let lo = 0, hi = segs.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].row <= s) lo = m; else hi = m - 1; }
+  let html = '';
+  for (let i = lo, r = s; r < e && i < segs.length; i++) {
+    const g = segs[i];
+    if (g.t === 3) { html += `<div class="r gap" data-g=${g.a}>⋯ ${g.n} unchanged lines</div>`; r++; continue; }
+    const blk = E.blocks[g.k], paired = blk && blk.a1 - blk.a0 === blk.b1 - blk.b0, end = Math.min(g.n, e - g.row);
+    for (let j = r - g.row; j < end; j++, r++) {
+      const a = g.a + j, bi = g.b + j;
+      if (g.t === 0) html += `<div class=r data-l=${bi}><span class=g><i>${a + 1}</i><i>${bi + 1}</i><u></u></span><span class=x>${code(bt, B, bi)}</span></div>`;
+      else {
+        const del = g.t === 1, other = paired ? del ? B[blk.b0 + j] : A[blk.a0 + j] : null, mine = del ? A[a] : B[bi];
+        const ps = other != null && mine != null ? intra(mine, other) : null, x = ps ? ps[0] : 0, y = ps ? mine.length - ps[1] : 0;
+        const rv = !j && (del || blk.a0 === blk.a1) ? `<i data-k=${g.k} title="revert this change">↺</i>` : '<i></i>';
+        html += del
+          ? `<div class="r d" data-l=${blk.b0}><span class=g><i>${a + 1}</i>${rv}<u>−</u></span><span class=x>${code(at, A, a, x, y)}</span></div>`
+          : `<div class="r a" data-l=${bi}><span class=g>${rv}<i>${bi + 1}</i><u>+</u></span><span class=x>${code(bt, B, bi, x, y)}</span></div>`;
+      }
+    }
+  }
+  dfwin.innerHTML = html;
+  dfwin.style.top = s * LH + 'px';
+}
+
+const paint = force => { paintEd(force); paintDf(force); };
+
+// Replace the editor text through the browser's editing pipeline so undo keeps working.
+function setText(next) {
+  const v = ta.value; let p = 0, s = 0; const m = Math.min(v.length, next.length);
+  while (p < m && v.charCodeAt(p) === next.charCodeAt(p)) p++;
+  while (s < m - p && v.charCodeAt(v.length - 1 - s) === next.charCodeAt(next.length - 1 - s)) s++;
+  ta.focus({ preventScroll: true });
+  if (document.activeElement === ta) {
+    const ins = next.slice(p, next.length - s);
+    ta.setSelectionRange(p, v.length - s);
+    document.execCommand(ins ? 'insertText' : 'delete', false, ins);
+  }
+  if (ta.value !== next) ta.value = next;
+  syncText(); syncDiff(); paintEd(true);
+}
+
+function revert(k) {
+  const b = cur, B = E.blocks[k]; if (!B) return;
+  if (b.gone) { b.gone = false; b.text = b.head; b.saved = null; keepScroll(); show(); return paint(true); } // restore a deleted file
+  setText([...E.lines.slice(0, B.b0), ...b.hl.slice(B.a0, B.a1), ...E.lines.slice(B.b1)].join('\n'));
+}
+
+function goto(line) {
+  if (cur.gone) return;
+  if (S.view === 'diff') setView('edit');
+  let pos = 0; for (let i = 0; i < line && i < E.n; i++) pos += E.lines[i].length + 1;
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(pos, pos);
+  ed.scrollTop = Math.max(0, line * LH - ed.clientHeight / 3);
+}
+
+function jump(d) {
+  const n = E.blocks.length; if (!n) return;
+  E.k = E.k < 0 ? (d > 0 ? 0 : n - 1) : (E.k + d + n) % n;
+  const g = E.segs.find(g => g.k === E.k && g.t);
+  if (g) df.scrollTop = Math.max(0, (g.row - 4) * LH);
+  ed.scrollTop = Math.max(0, (E.blocks[E.k].b0 - 4) * LH);
+}
+
+function setView(v) {
+  keepScroll();
+  S.view = localStorage.view = v;
+  if (cur) { show(); paint(true); }
+}
+
+async function write(p, b) {
+  const t = b.text;
+  const r = await fetch(`/api/file?r=${enc(R)}&path=${enc(p)}`, { method: 'PUT', headers: { 'x-diffed': '1' }, body: b.crlf ? t.replace(/\n/g, '\r\n') : t }).catch(() => null);
+  if (!r?.ok) return false;
+  b.saved = t;
+  if (cur === b) syncText(); else renderSide();
+  return true;
+}
+async function save() {
+  const b = cur; if (!b || b.gone || !isDirty(b)) return;
+  const ok = await write(S.path, b);
+  $('save').className = ok ? '' : 'bad';
+  if (ok) refresh();
+}
+
+// ---- events
+let raf = 0, later = 0;
+ta.addEventListener('input', () => {
+  raf ||= requestAnimationFrame(() => {
+    raf = 0; syncText(); paintEd(true); follow(); persistSoon();
+    // Diffing is cheap for most files; when it isn't, wait for a pause in typing.
+    if (E.cost < 8) syncDiff(); else { clearTimeout(later); later = setTimeout(syncDiff, 150); }
+  });
+});
+ta.addEventListener('scroll', () => { ta.scrollTop = ta.scrollLeft = 0; });
+
+// Keep the caret inside the scrolled viewport.
+let held = false;
+ta.addEventListener('pointerdown', () => { held = true; });
+addEventListener('pointerup', () => { held = false; });
+function follow() {
+  if (held || document.activeElement !== ta) return;
+  const v = ta.value, pos = ta.selectionDirection === 'backward' ? ta.selectionStart : ta.selectionEnd;
+  let line = 0, ls = 0;
+  for (let i = v.indexOf('\n'); i >= 0 && i < pos; i = v.indexOf('\n', i + 1)) { line++; ls = i + 1; }
+  let col = 0;
+  for (let i = ls; i < pos; i++) col = v.charCodeAt(i) === 9 ? col + 4 - col % 4 : col + 1;
+  const y = line * LH, x = col * chw, w = ed.clientWidth - $('gut').offsetWidth;
+  if (y < ed.scrollTop) ed.scrollTop = y; else if (y + LH > ed.scrollTop + ed.clientHeight) ed.scrollTop = y + LH - ed.clientHeight;
+  if (x < ed.scrollLeft) ed.scrollLeft = Math.max(0, x - 4 * chw); else if (x + 2 * chw > ed.scrollLeft + w) ed.scrollLeft = x + 6 * chw - w;
+}
+document.addEventListener('selectionchange', follow);
+
+function indent(out) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, ind = cur.indent;
+  if (s === e && !out) return document.execCommand('insertText', false, ind);
+  const a = v.lastIndexOf('\n', s - 1) + 1; let z = v.indexOf('\n', e > s && v[e - 1] === '\n' ? e - 1 : e); if (z < 0) z = v.length;
+  const strip = new RegExp(`^(\\t| {1,${ind === '\t' ? 4 : ind.length}})`), src = v.slice(a, z);
+  const dst = src.split('\n').map(l => out ? l.replace(strip, '') : l && ind + l).join('\n');
+  if (src === dst) return;
+  ta.setSelectionRange(a, z); document.execCommand('insertText', false, dst);
+  if (s === e) { const c = Math.max(a, s - (src.length - dst.length)); ta.setSelectionRange(c, c); } else ta.setSelectionRange(a, a + dst.length);
+}
+ta.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || ta.readOnly) return;
+  if (e.key === 'Tab') { e.preventDefault(); indent(e.shiftKey); }
+  else if (e.key === 'Enter') {
+    const v = ta.value, s = ta.selectionStart, ind = /^[ \t]*/.exec(v.slice(v.lastIndexOf('\n', s - 1) + 1, s))[0];
+    if (ind) { e.preventDefault(); document.execCommand('insertText', false, '\n' + ind); }
+  }
+});
+
+let sraf = 0;
+const onScroll = () => { persistSoon(); sraf ||= requestAnimationFrame(() => { sraf = 0; paint(false); }); };
+ed.addEventListener('scroll', onScroll, { passive: true });
+df.addEventListener('scroll', onScroll, { passive: true });
+new ResizeObserver(onScroll).observe(panes);
+
+df.onclick = e => {
+  const t = e.target;
+  if (t.dataset.k) revert(+t.dataset.k);
+  else if (t.dataset.g) { E.expanded.add(+t.dataset.g); layoutDiff(); }
+  else if (t.tagName === 'I' && t.textContent) goto(+t.closest('.r').dataset.l);
+};
+$('views').onclick = e => { const v = e.target.closest('[data-v]'); if (v) setView(v.dataset.v); };
+$('save').onclick = save;
+
+addEventListener('keydown', e => {
+  const mod = mac ? e.metaKey : e.ctrlKey;
+  if (mod && e.key === 's') { e.preventDefault(); save(); }
+  else if (mod && (e.key.toLowerCase() === 'p' || e.key === 'k')) { e.preventDefault(); pick('find'); if (e.shiftKey) { q.value = '> '; loadPick(); } }
+  else if (mod && e.key === 'o') { e.preventDefault(); pick('repo'); }
+  else if (e.altKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); setView(['edit', 'diff', 'split'][e.code[5] - 1]); }
+  else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jump(e.key === 'ArrowDown' ? 1 : -1); }
+});
+addEventListener('hashchange', () => { const p = decodeURIComponent(location.hash.slice(1)); if (p && p !== S.path) open(p); });
+
+// Boot: confirm the repo in the URL, remember it, then follow its changes. Otherwise start on the picker.
+(async () => {
+  restore();
+  const j = R ? await api(`/api/state?r=${enc(R)}`) : { error: 1 };
+  if (j.error) { show(); return pick('repo', R ? 'not a git repo — pick another' : ''); }
+  if (j.v !== V) { S.stale = true; return show(); }
+  localStorage.repos = JSON.stringify([j.root, ...recents().filter(r => r !== j.root)].slice(0, 12));
+  const es = new EventSource('/api/events?r=' + enc(R));
+  es.onmessage = es.onopen = () => refresh();
+  // Keep the pull/push counts honest without anyone clicking fetch.
+  const autofetch = () => { if (!document.hidden) post('autofetch'); };
+  autofetch(); setInterval(autofetch, 300000);
+})();
+</script>

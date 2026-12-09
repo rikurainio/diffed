@@ -1,0 +1,11 @@
+{
+  "name": "diffed",
+  "version": "0.1.0",
+  "description": "A tiny local git diff viewer and editor",
+  "type": "module",
+  "bin": { "diffed": "diffed.mjs" },
+  "files": ["diffed.mjs", "index.html", "assets"],
+  "scripts": { "start": "node diffed.mjs" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
