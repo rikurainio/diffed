@@ -18,10 +18,10 @@
   --add:light-dark(oklch(.52 .15 150),oklch(.78 .15 150));
   --del:light-dark(oklch(.56 .2 25),oklch(.72 .16 25));
   --mod:light-dark(oklch(.6 .14 75),oklch(.8 .13 85));
-  --addbg:light-dark(oklch(.955 .04 150),oklch(.25 .045 150));
-  --delbg:light-dark(oklch(.955 .03 25),oklch(.25 .05 25));
-  --addhi:light-dark(oklch(.88 .09 150),oklch(.37 .09 150));
-  --delhi:light-dark(oklch(.88 .08 25),oklch(.38 .11 25));
+  --addbg:light-dark(oklch(.935 .07 150),oklch(.29 .075 150));
+  --delbg:light-dark(oklch(.935 .055 25),oklch(.29 .08 25));
+  --addhi:light-dark(oklch(.84 .14 150),oklch(.43 .13 150));
+  --delhi:light-dark(oklch(.85 .12 25),oklch(.44 .15 25));
   --sel:light-dark(oklch(.6 .15 255 / .25),oklch(.7 .14 255 / .3));
   --tk:light-dark(oklch(.5 .17 300),oklch(.77 .12 300));
   --ts:light-dark(oklch(.48 .12 150),oklch(.8 .1 150));
@@ -158,6 +158,7 @@ header{padding:0 8px;gap:10px}
 .g i:hover{color:var(--fg)}
 .g u{width:3ch;text-align:center;text-decoration:none}
 .a .g u{color:var(--add)}.d .g u{color:var(--del)}
+.a .g{box-shadow:inset 3px 0 var(--add)}.d .g{box-shadow:inset 3px 0 var(--del)}
 .x{user-select:text;cursor:text}
 .r em{font-style:normal;border-radius:2px}
 .a em{background:var(--addhi)}.d em{background:var(--delhi)}
@@ -168,10 +169,10 @@ header{padding:0 8px;gap:10px}
 [data-theme=light]{color-scheme:light}
 [data-theme=dark]{color-scheme:dark}
 [data-theme]:not([data-theme=light],[data-theme=dark]){
-  --addbg:color-mix(in oklab,var(--add) 14%,var(--bg));
-  --delbg:color-mix(in oklab,var(--del) 14%,var(--bg));
-  --addhi:color-mix(in oklab,var(--add) 34%,var(--bg));
-  --delhi:color-mix(in oklab,var(--del) 34%,var(--bg));
+  --addbg:color-mix(in oklab,var(--add) 22%,var(--bg));
+  --delbg:color-mix(in oklab,var(--del) 22%,var(--bg));
+  --addhi:color-mix(in oklab,var(--add) 48%,var(--bg));
+  --delhi:color-mix(in oklab,var(--del) 48%,var(--bg));
   --sel:color-mix(in oklab,var(--acc) 30%,transparent);
 }
 [data-theme=midnight]{color-scheme:dark;--bg:#0d1117;--bg1:#090c10;--bg2:#1a2130;--bg3:#253045;--fg:#d6deeb;--dim:#8b98ad;--faint:#4a5568;--add:#5ee6a8;--del:#ff6b81;--mod:#ffcf66;--tk:#c792ea;--ts:#addb67;--tn:#f78c6c;--tf:#82aaff;--acc:#7fdbff}

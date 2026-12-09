@@ -65,7 +65,7 @@ nav a.l:hover{color:var(--fg)}
 .shot{display:block;margin:40px -12px 0}
 .shot img{display:block;width:100%;height:auto}
 
-section{padding:72px 0}
+section.wrap{padding-top:72px;padding-bottom:72px}
 section h2{font-size:22px;font-weight:600;margin-bottom:8px}
 section .sub{color:var(--dim);margin-bottom:32px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -79,8 +79,9 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border-radius:4px;background:va
 .keys div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--bg2);font-size:13.5px}
 .keys span{color:var(--dim);text-align:right}
 
+.tlab{margin:28px 0 12px;color:var(--dim);font-size:13.5px}
 .themes{display:flex;flex-wrap:wrap;gap:8px}
-.themes span{padding:4px 12px;border-radius:99px;font-size:13px;border:1px solid var(--bg2)}
+.themes span{padding:4px 12px;border-radius:99px;font-size:13px;border:1px solid var(--bg3)}
 
 .steps{display:grid;gap:16px;max-width:720px}
 .steps pre{background:var(--bg1);border:1px solid var(--bg2);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono)}
@@ -92,7 +93,7 @@ footer a{color:var(--dim)}
 
 @media (max-width:760px){
   .hero{padding-top:40px}
-  section{padding:48px 0}
+  section.wrap{padding-top:48px;padding-bottom:48px}
   nav a.l.hide{display:none}
 }
 </style>
@@ -135,9 +136,7 @@ footer a{color:var(--dim)}
     <div class="card"><h3><span>◐</span>themes</h3><p>Preview themes live as you move through the list: CRT phosphor and amber with scanlines, synthwave, paper, and familiar palettes.</p></div>
     <div class="card"><h3><span>⌂</span>local only</h3><p>The server listens on localhost. No telemetry, no accounts, no cloud. Read the whole thing in an afternoon.</p></div>
   </div>
-</section>
-
-<section id="themes" class="wrap" style="padding-top:0">
+  <p class="tlab">Themes, previewed live as you move through the list:</p>
   <div class="themes" id="tl"></div>
 </section>
 
@@ -191,6 +190,6 @@ const themes = [
   ['nord','#2e3440','#88c0d0'],['gruvbox','#282828','#fabd2f'],['tokyo night','#1a1b26','#7aa2f7'],['catppuccin','#1e1e2e','#cba6f7'],
   ['rosé pine','#191724','#ebbcba'],['solarized','#002b36','#b58900']];
 const tl = document.getElementById('tl');
-for (const [n, bg, fg] of themes) { const s = document.createElement('span'); s.textContent = n; s.style.background = bg; s.style.color = fg; s.style.borderColor = bg; tl.append(s); }
+for (const [n, bg, fg] of themes) { const s = document.createElement('span'); s.textContent = n; s.style.background = bg; s.style.color = fg; tl.append(s); }
 </script>
 </html>
