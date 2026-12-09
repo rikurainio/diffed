@@ -81,7 +81,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border-radius:4px;background:va
 
 .tlab{margin:28px 0 12px;color:var(--dim);font-size:13.5px}
 .themes{display:flex;flex-wrap:wrap;gap:8px}
-.themes span{padding:4px 12px;border-radius:99px;font-size:13px;border:1px solid var(--bg3)}
+.themes span{padding:4px 10px;border-radius:4px;font-size:13px;border:1px solid var(--bg3)}
 
 .steps{display:grid;gap:16px;max-width:720px}
 .steps pre{background:var(--bg1);border:1px solid var(--bg2);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono)}
@@ -90,6 +90,15 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border-radius:4px;background:va
 
 footer{padding:40px 0 56px;border-top:1px solid var(--bg2);color:var(--faint);font-size:13px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 footer a{color:var(--dim)}
+
+.mode{display:inline-flex;padding:3px;margin-bottom:28px;border-radius:8px;background:var(--bg1);border:1px solid var(--bg2)}
+.mode button{font:inherit;font-size:13px;border:0;border-radius:5px;padding:5px 14px;background:none;color:var(--dim);cursor:pointer}
+.mode button:hover{color:var(--fg)}
+.mode button[aria-pressed=true]{background:var(--bg3);color:var(--fg)}
+body:not([data-for=machines]) [data-only=machines],body[data-for=machines] [data-only=humans]{display:none}
+.agent{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.agent .card h3 code{color:var(--acc)}
+.agent + .steps{margin-top:28px}
 
 @media (max-width:760px){
   .hero{padding-top:40px}
@@ -103,16 +112,28 @@ footer a{color:var(--dim)}
   <span class="sp"></span>
   <a class="l hide" href="#features">features</a>
   <a class="l hide" href="#keys">keys</a>
+  <a class="l hide" href="#agents">agents</a>
   <a class="l" href="#install">install</a>
   <a class="l" href="https://github.com/rikurainio/diffed">github</a>
 </nav>
 
 <main>
 <div class="hero wrap">
-  <h1>Your diff, <span class="d">in a heavy IDE</span><br><span class="a">in a browser tab</span>.</h1>
-  <p>A tiny local git diff viewer and editor. One Node file, one HTML file. No dependencies, no build, no account.</p>
+  <div class="mode" role="group" aria-label="Show the page for">
+    <button data-mode="humans" aria-pressed="true">for humans</button>
+    <button data-mode="machines" aria-pressed="false">for machines</button>
+  </div>
+  <div data-only="humans">
+    <h1>Your diff, <span class="d">in a heavy IDE</span><br><span class="a">in a browser tab</span>.</h1>
+    <p>A tiny local git diff viewer and editor. One Node file, one HTML file. No dependencies, no build, no account.</p>
+  </div>
+  <div data-only="machines">
+    <h1>Your agent, <span class="d">describing line 214</span><br><span class="a">pointing at it</span>.</h1>
+    <p><code>diffed mcp</code> lets an AI agent see the file, line and selection you have open, and open files in your tab to show you what it means or what it just changed.</p>
+  </div>
   <div class="cta">
-    <div class="cmd"><code id="npx">npx github:rikurainio/diffed</code><button data-copy="npx">copy</button></div>
+    <div class="cmd" data-only="humans"><code id="npx">npx github:rikurainio/diffed</code><button data-copy="npx">copy</button></div>
+    <div class="cmd" data-only="machines"><code id="mcpadd">claude mcp add diffed -- npx -y github:rikurainio/diffed mcp</code><button data-copy="mcpadd">copy</button></div>
     <a class="btn" href="https://github.com/rikurainio/diffed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>source on github</a>
   </div>
 
@@ -134,10 +155,26 @@ footer a{color:var(--dim)}
     <div class="card"><h3><span>☰</span>right-click everything</h3><p>Files, folders, lines and refs each get their own menu. Destructive actions are red and need a second click.</p></div>
     <div class="card"><h3><span>↻</span>nothing gets lost</h3><p>Files changed on disk reload on their own; unsaved edits are never overwritten. A refresh restores your file, scroll, and drafts.</p></div>
     <div class="card"><h3><span>◐</span>themes</h3><p>Preview themes live as you move through the list: CRT phosphor and amber with scanlines, synthwave, paper, and familiar palettes.</p></div>
+    <div class="card"><h3><span>◎</span>works with your agent</h3><p>An MCP server built in. Your AI agent sees what you have open and can open files in your tab to show you things. <a href="#agents">More below</a>.</p></div>
     <div class="card"><h3><span>⌂</span>local only</h3><p>The server listens on localhost. No telemetry, no accounts, no cloud. Read the whole thing in an afternoon.</p></div>
   </div>
   <p class="tlab">Themes, previewed live as you move through the list:</p>
   <div class="themes" id="tl"></div>
+</section>
+
+<section id="agents" class="wrap">
+  <h2>Pair with your agent</h2>
+  <p class="sub"><code>diffed mcp</code> is an <a href="https://modelcontextprotocol.io">MCP</a> server. It uses the diffed you have open, and starts one when none is running.</p>
+  <div class="agent">
+    <div class="card"><h3><code>view</code></h3><p>What you are looking at: file, cursor line, selected text, edit / diff / split, and what you compare against. Select some code and ask “what does this do?”</p></div>
+    <div class="card"><h3><code>show</code></h3><p>Opens a file at a line or range in your tab, in the view and against the base it picks, with a short note on top. The agent points at what it means or what it just changed.</p></div>
+    <div class="card"><h3><code>changes</code></h3><p>The changed files you see, against your tab's compare target, optionally with the patch. No re-explaining which branch you are on.</p></div>
+  </div>
+  <div class="steps">
+    <p>Claude Code, from inside a repo:</p>
+    <pre><span class="c">$</span> claude mcp add diffed -- npx -y github:rikurainio/diffed mcp</pre>
+    <p>Any other client: run <code>npx -y github:rikurainio/diffed mcp</code> in the repository, or <code>diffed mcp path/to/repo</code>.</p>
+  </div>
 </section>
 
 <section id="keys" class="wrap">
@@ -179,6 +216,16 @@ footer a{color:var(--dim)}
 </footer>
 
 <script>
+const modeBtns = document.querySelectorAll('[data-mode]');
+function setMode(m) {
+  document.body.dataset.for = m;
+  modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  try { localStorage.setItem('diffed-for', m); } catch {}
+}
+modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.mode));
+let initial = new URLSearchParams(location.search).get('for');
+if (initial !== 'machines' && initial !== 'humans') { try { initial = localStorage.getItem('diffed-for'); } catch {} }
+setMode(initial === 'machines' ? 'machines' : 'humans');
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'copied'; }
   catch { b.textContent = 'select it'; }
