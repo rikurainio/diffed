@@ -1,0 +1,20 @@
+# Traefik route, copied to ~/proxy/dynamic/diffed.yml on every deploy.
+http:
+  routers:
+    diffed:
+      rule: Host(`diffed.boksi.lol`)
+      entryPoints: [websecure]
+      service: diffed
+      tls:
+        certResolver: letsencrypt
+    diffed-http:
+      rule: Host(`diffed.boksi.lol`)
+      entryPoints: [web]
+      middlewares: [redirect-https@file]
+      service: diffed
+
+  services:
+    diffed:
+      loadBalancer:
+        servers:
+          - url: http://diffed-site:80

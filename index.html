@@ -31,12 +31,15 @@
   --pbg:var(--bg);
 }
 html,body{height:100%;overflow:hidden}
-body{display:grid;grid-template-columns:240px minmax(0,1fr);font:12px/18px ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);tab-size:4;-webkit-font-smoothing:antialiased;cursor:default;user-select:none}
+body{display:grid;grid-template-columns:var(--sw,240px) minmax(0,1fr);font:12px/18px ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);tab-size:4;-webkit-font-smoothing:antialiased;cursor:default;user-select:none}
 button{cursor:pointer}
 ::selection{background:var(--sel)}
 
 aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 24px 24px minmax(0,1fr) 28px;overflow:hidden;background:var(--bg1);min-width:0;min-height:0}
 [hidden]{display:none!important}
+#grip{position:fixed;top:0;bottom:0;left:calc(var(--sw,240px) - 3px);width:6px;cursor:col-resize;z-index:10}
+#grip:hover,#grip.on{background:linear-gradient(var(--bg3),var(--bg3)) center/1px 100% no-repeat}
+.resizing,.resizing *{cursor:col-resize!important}
 .ic{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .sq{flex:none;width:8px;height:8px;margin:0 3px;border-radius:2px;align-self:center}
 #cm{width:100%;min-width:0;padding:0 8px;user-select:text}
@@ -82,12 +85,33 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .dc{flex:none;color:var(--dim);cursor:pointer;opacity:0}
 .row:hover .dc,.dc.ask{opacity:1}
 .dc:hover,.dc.ask{color:var(--del)}
+.star{flex:none;display:flex;color:var(--faint);opacity:0;cursor:pointer;transition:opacity .12s,color .12s}
+.row:hover .star,.row.sel .star{opacity:1}
+.star:hover{color:var(--mod)}
+.star.on{opacity:1;color:var(--mod)}
+.star.on path{fill:currentColor}
+.star.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.4) rotate(-40deg)}60%{transform:scale(1.35) rotate(12deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.star.pop{animation:none}}
 .row.ch .nm{color:var(--mod)}
 .nm,.dr{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nm{flex:0 1 auto}
 .dr{color:var(--faint);flex:1 1 0}
 .dr+.dc,.dr+.st,.nm+.st,.ex+.st{margin-left:auto}
 .st{flex:none}
+.st kbd{color:var(--faint);margin-left:1ch}
+#ctx{position:fixed;z-index:20;min-width:200px;max-width:min(380px,calc(100vw - 8px));max-height:calc(100vh - 8px);overflow:hidden auto;scrollbar-width:none;padding:4px 0;border-radius:6px;background:var(--bg3)}
+#ctx .row{padding:0 10px;gap:6px}
+#ctx .row:hover{background:none}
+#ctx .row.sel{background:color-mix(in oklch,var(--bg3),var(--fg) 13%)}
+#ctx .sep{height:1px;margin:4px 0;background:color-mix(in oklch,var(--bg3),var(--fg) 9%)}
+#ctx .off{color:var(--faint);cursor:default}
+#ctx .danger{color:var(--del)}
+#ctx .head{color:var(--dim);cursor:default}
+#ctx kbd{margin-left:auto;padding-left:18px;color:var(--dim);flex:none}
+.row.ctx,button.ctx{background:var(--bg2)}
+#path .ok{color:var(--add)}#path .bad{color:var(--del)}
+.nosb{grid-template-columns:minmax(0,1fr)}.nosb aside,.nosb #grip{display:none}
 .sM{color:var(--mod)}.sG{color:var(--acc)}.sA{color:var(--add)}.sD{color:var(--del)}
 #base.bad{color:var(--del)}
 
@@ -139,7 +163,45 @@ header{padding:0 8px;gap:10px}
 .a em{background:var(--addhi)}.d em{background:var(--delhi)}
 .gap{color:var(--faint);padding-left:calc(var(--w)*2ch + 20px + 3ch);cursor:pointer}
 .gap:hover{color:var(--fg)}
+
+/* ---- themes: each sets a palette; diff tints and selection are mixed from it */
+[data-theme=light]{color-scheme:light}
+[data-theme=dark]{color-scheme:dark}
+[data-theme]:not([data-theme=light],[data-theme=dark]){
+  --addbg:color-mix(in oklab,var(--add) 14%,var(--bg));
+  --delbg:color-mix(in oklab,var(--del) 14%,var(--bg));
+  --addhi:color-mix(in oklab,var(--add) 34%,var(--bg));
+  --delhi:color-mix(in oklab,var(--del) 34%,var(--bg));
+  --sel:color-mix(in oklab,var(--acc) 30%,transparent);
+}
+[data-theme=midnight]{color-scheme:dark;--bg:#0d1117;--bg1:#090c10;--bg2:#1a2130;--bg3:#253045;--fg:#d6deeb;--dim:#8b98ad;--faint:#4a5568;--add:#5ee6a8;--del:#ff6b81;--mod:#ffcf66;--tk:#c792ea;--ts:#addb67;--tn:#f78c6c;--tf:#82aaff;--acc:#7fdbff}
+[data-theme=abyss]{color-scheme:dark;--bg:#0b1a2a;--bg1:#08141f;--bg2:#13283d;--bg3:#1c3650;--fg:#cfe3f2;--dim:#86a3bd;--faint:#4a6680;--add:#5fe0b0;--del:#ff7a8a;--mod:#ffd27a;--tk:#7ab8ff;--ts:#a5e88c;--tn:#ffad6b;--tf:#6fe3ff;--acc:#6fe3ff}
+[data-theme=forest]{color-scheme:dark;--bg:#17201b;--bg1:#121a16;--bg2:#223029;--bg3:#2d3e35;--fg:#d7e3d5;--dim:#93a898;--faint:#56695d;--add:#9fd88a;--del:#e8806b;--mod:#e2c46d;--tk:#c99ad6;--ts:#a8d48a;--tn:#e9a86a;--tf:#7fc7c0;--acc:#7fc7c0}
+[data-theme=ember]{color-scheme:dark;--bg:#1c1512;--bg1:#16100d;--bg2:#2b211c;--bg3:#3a2d26;--fg:#f0dfd2;--dim:#b39a89;--faint:#6e5a4d;--add:#b5d67a;--del:#ff6b4a;--mod:#ffb84d;--tk:#ff8a5c;--ts:#e6c87a;--tn:#ff6b8b;--tf:#f5a97f;--acc:#ff8a5c}
+[data-theme=synthwave]{color-scheme:dark;--bg:#241b2f;--bg1:#1c1426;--bg2:#34294f;--bg3:#463a66;--fg:#f4eefa;--dim:#b6a6cf;--faint:#6d5c8a;--add:#72f1b8;--del:#fe4450;--mod:#fede5d;--tk:#ff7edb;--ts:#ff8b39;--tn:#f97e72;--tf:#36f9f6;--acc:#ff7edb}
+[data-theme=phosphor]{color-scheme:dark;--bg:#050f07;--bg1:#030a04;--bg2:#0d2412;--bg3:#143519;--fg:#33ff66;--dim:#22b347;--faint:#157a2e;--add:#a6ff4d;--del:#ff6b4a;--mod:#e5ff4d;--tk:#7dffa6;--ts:#c2ffc2;--tn:#d4ff66;--tf:#4dffc3;--acc:#7dffa6}
+[data-theme=amber]{color-scheme:dark;--bg:#0f0a02;--bg1:#0a0601;--bg2:#2a1c05;--bg3:#3a2808;--fg:#ffb000;--dim:#c78a00;--faint:#7a5500;--add:#ffe066;--del:#ff5533;--mod:#ffcc00;--tk:#ffc94d;--ts:#ffe0a3;--tn:#ff9500;--tf:#ffd27a;--acc:#ffc94d}
+[data-theme=mono]{color-scheme:dark;--bg:#111;--bg1:#0b0b0b;--bg2:#222;--bg3:#2e2e2e;--fg:#e6e6e6;--dim:#9a9a9a;--faint:#555;--add:#7ccf8a;--del:#f07a7a;--mod:#d9c27a;--tk:#fff;--ts:#b0b0b0;--tn:#cfcfcf;--tf:#f2f2f2;--acc:#fff}
+[data-theme=contrast]{color-scheme:dark;--bg:#000;--bg1:#000;--bg2:#262626;--bg3:#3a3a3a;--fg:#fff;--dim:#d0d0d0;--faint:#9a9a9a;--add:#3dff7a;--del:#ff4d4d;--mod:#ffd400;--tk:#ff7aff;--ts:#7aff9e;--tn:#ffb347;--tf:#6ec8ff;--acc:#6ec8ff}
+[data-theme=dracula]{color-scheme:dark;--bg:#282a36;--bg1:#21222c;--bg2:#343746;--bg3:#44475a;--fg:#f8f8f2;--dim:#a8acc8;--faint:#6272a4;--add:#50fa7b;--del:#ff5555;--mod:#f1fa8c;--tk:#ff79c6;--ts:#f1fa8c;--tn:#bd93f9;--tf:#50fa7b;--acc:#bd93f9}
+[data-theme=nord]{color-scheme:dark;--bg:#2e3440;--bg1:#292e39;--bg2:#3b4252;--bg3:#434c5e;--fg:#d8dee9;--dim:#a3abbb;--faint:#616e88;--add:#a3be8c;--del:#bf616a;--mod:#ebcb8b;--tk:#81a1c1;--ts:#a3be8c;--tn:#b48ead;--tf:#88c0d0;--acc:#88c0d0}
+[data-theme=gruvbox]{color-scheme:dark;--bg:#282828;--bg1:#1d2021;--bg2:#3c3836;--bg3:#504945;--fg:#ebdbb2;--dim:#a89984;--faint:#665c54;--add:#b8bb26;--del:#fb4934;--mod:#fabd2f;--tk:#fb4934;--ts:#b8bb26;--tn:#d3869b;--tf:#8ec07c;--acc:#83a598}
+[data-theme=tokyo]{color-scheme:dark;--bg:#1a1b26;--bg1:#16161e;--bg2:#292e42;--bg3:#3b4261;--fg:#c0caf5;--dim:#9aa5ce;--faint:#565f89;--add:#9ece6a;--del:#f7768e;--mod:#e0af68;--tk:#bb9af7;--ts:#9ece6a;--tn:#ff9e64;--tf:#7aa2f7;--acc:#7aa2f7}
+[data-theme=mocha]{color-scheme:dark;--bg:#1e1e2e;--bg1:#181825;--bg2:#313244;--bg3:#45475a;--fg:#cdd6f4;--dim:#a6adc8;--faint:#6c7086;--add:#a6e3a1;--del:#f38ba8;--mod:#f9e2af;--tk:#cba6f7;--ts:#a6e3a1;--tn:#fab387;--tf:#89b4fa;--acc:#89b4fa}
+[data-theme=rose]{color-scheme:dark;--bg:#191724;--bg1:#15131f;--bg2:#26233a;--bg3:#393552;--fg:#e0def4;--dim:#908caa;--faint:#6e6a86;--add:#9ccfd8;--del:#eb6f92;--mod:#f6c177;--tk:#c4a7e7;--ts:#f6c177;--tn:#ebbcba;--tf:#9ccfd8;--acc:#c4a7e7}
+[data-theme=solar-dark]{color-scheme:dark;--bg:#002b36;--bg1:#00232c;--bg2:#073642;--bg3:#0d4553;--fg:#93a1a1;--dim:#839496;--faint:#586e75;--add:#859900;--del:#dc322f;--mod:#b58900;--tk:#859900;--ts:#2aa198;--tn:#d33682;--tf:#268bd2;--acc:#268bd2}
+[data-theme=solar-light]{color-scheme:light;--bg:#fdf6e3;--bg1:#eee8d5;--bg2:#e6dfcb;--bg3:#ddd6c1;--fg:#586e75;--dim:#839496;--faint:#a9b3b0;--add:#859900;--del:#dc322f;--mod:#b58900;--tk:#859900;--ts:#2aa198;--tn:#d33682;--tf:#268bd2;--acc:#268bd2}
+[data-theme=latte]{color-scheme:light;--bg:#eff1f5;--bg1:#e6e9ef;--bg2:#dce0e8;--bg3:#ccd0da;--fg:#4c4f69;--dim:#6c6f85;--faint:#9ca0b0;--add:#40a02b;--del:#d20f39;--mod:#df8e1d;--tk:#8839ef;--ts:#40a02b;--tn:#fe640b;--tf:#1e66f5;--acc:#1e66f5}
+[data-theme=paper]{color-scheme:light;--bg:#f6f1e7;--bg1:#ede6d8;--bg2:#e3dac8;--bg3:#d6cbb5;--fg:#3b342b;--dim:#7a6f60;--faint:#b0a592;--add:#4f7a28;--del:#b23a2b;--mod:#a8701a;--tk:#8a3f8f;--ts:#4f7a28;--tn:#b35c1e;--tf:#2c5d9e;--acc:#2c5d9e}
+[data-theme=sakura]{color-scheme:light;--bg:#fff7f9;--bg1:#fbedf1;--bg2:#f5dde4;--bg3:#ecccd6;--fg:#4a3540;--dim:#8a6d7a;--faint:#c4a9b4;--add:#3f8f5a;--del:#d1365c;--mod:#c07a1a;--tk:#b0408a;--ts:#3f8f5a;--tn:#c2571a;--tf:#5b5bd6;--acc:#d1478a}
+/* glow: neon tokens, and whole-screen phosphor on the CRTs */
+[data-theme=synthwave] :is(.tk,.tf,.tn,.ts,#stat b,#stat i){text-shadow:0 0 6px currentColor,0 0 14px color-mix(in oklab,currentColor 40%,transparent)}
+:is([data-theme=phosphor],[data-theme=amber]) body{text-shadow:0 0 5px color-mix(in oklab,currentColor 55%,transparent)}
+:is([data-theme=phosphor],[data-theme=amber]) #ta{text-shadow:none}
+:is([data-theme=phosphor],[data-theme=amber]) body::after{content:'';position:fixed;inset:0;z-index:9;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 2px,rgb(0 0 0/.22) 2px 3px),radial-gradient(ellipse at center,transparent 55%,rgb(0 0 0/.45))}
 </style>
+<script>try { const t = localStorage.theme; if (t && t !== 'system') document.documentElement.dataset.theme = t; } catch { /* no storage */ }</script>
 
 <aside>
   <div id="top"><button id="repo" title="open another repository (⌘O)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="8" height="8" rx="2"/><path d="M13.5 6v5.5a2 2 0 0 1-2 2H6"/></svg><span id="rn">open a repository</span></button><button id="sync" title="fetch, pull, push"></button></div>
@@ -148,6 +210,7 @@ header{padding:0 8px;gap:10px}
   <div id="list"></div>
   <div id="commit"><input id="cm" placeholder="commit message" spellcheck="false" autocomplete="off"><button id="cb" title="commit the ticked changes (↵)"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v3.75M8 10.75v3.75"/></svg><span id="cbn">commit</span></button></div>
 </aside>
+<div id="grip" title="drag to resize · double-click to reset"></div>
 <main>
   <header>
     <div id="find"><svg class="ic" viewBox="0 0 16 16"><path d="M2.5 6V4A1.5 1.5 0 0 1 4 2.5h2M10 2.5h2A1.5 1.5 0 0 1 13.5 4v2M13.5 10v2a1.5 1.5 0 0 1-1.5 1.5h-2M6 13.5H4A1.5 1.5 0 0 1 2.5 12v-2"/><circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none"/></svg><input id="q" spellcheck="false" autocomplete="off" title="search (⌘P) · commands (⌘⇧P)"><div id="path"></div></div>
@@ -166,6 +229,7 @@ header{padding:0 8px;gap:10px}
     <div id="pal" hidden></div>
   </section>
 </main>
+<div id="ctx" hidden></div>
 
 <script>
 //<pure>
@@ -302,7 +366,7 @@ const ed = $('ed'), ta = $('ta'), hl = $('hl'), nums = $('nums'), marks = $('mar
   panes = $('panes'), list = $('list'), q = $('q'), pal = $('pal'), main = document.querySelector('main');
 const mac = navigator.platform.startsWith('Mac');
 const R = new URLSearchParams(location.search).get('r') || '';
-const V = 5;
+const V = 7;
 const S = { root: '', pick: '', note: '', noteBad: false, upstream: '', ahead: 0, behind: 0, stash: 0, dirty: [], skip: new Set, ask: '', recent: [], dirs: [], retry: '', stale: false, files: [], lower: [], status: {}, tree: null, cd: new Set, branch: '', base: 'HEAD', bad: false, tab: '', view: localStorage.view || 'split', path: '', toggled: new Set, sel: 0 };
 const E = { lines: [''], tok: null, n: 1, len: 0, plain: false, spec: null, blocks: [], segs: [], rows: 0, s: -1, e: -1, ds: -1, de: -1, cost: 0, expanded: new Set, k: -1, dirty: false };
 const bufs = new Map; let cur = null, L = [], sig = '', booted = false;
@@ -331,6 +395,7 @@ const TILE = 'M2.5 4.5a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l2.8 2.8a2 2 0 0 1 .6 1.
 const IC = {
   dir: svg(`<path d="${TILE}" fill="currentColor" fill-opacity=".3"/><path d="M7 5.75 9.25 8 7 10.25"/>`),
   open: svg(`<path d="${TILE}"/><path d="M5.75 7 8 9.25 10.25 7"/>`),
+  star: svg(`<path d="M8 2.2l1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.18l-3.53 1.87.7-3.93L2.3 6.35l3.95-.55z" stroke-linejoin="round"/>`),
 };
 const HUE = { js: 95, mjs: 95, cjs: 95, jsx: 75, ts: 250, mts: 250, tsx: 235, json: 60, css: 300, scss: 340, less: 320, html: 35, htm: 35, vue: 155, svelte: 30, md: 215, mdx: 215,
   py: 165, rb: 15, go: 200, rs: 50, java: 30, kt: 290, swift: 40, c: 260, h: 260, cpp: 275, hpp: 275, cs: 135, php: 280, sh: 130, bash: 130, zsh: 130, yml: 5, yaml: 5, toml: 55,
@@ -415,8 +480,12 @@ function showTab(t) { S.tab = t; renderSide(); }
 // ---- palette: one box under the search bar for finding things, running commands, and every picker
 let P = [], refsCache = null, grepTimer = 0;
 const recents = () => { try { return JSON.parse(localStorage.repos || '[]'); } catch { return []; } };
-const HINT = { find: 'search files, folders and text  ·  > for commands', repo: 'search folders, or type a path', branch: 'switch to branch, or type a new name', base: 'compare against: branch, tag, commit', sync: 'sync with remote' };
+const HINT = { find: 'files, folders, text  ·  > commands  ·  : line  ·  / in this file', ask: '', repo: 'search folders, or type a path', branch: 'switch to branch, or type a new name', base: 'compare against: branch, tag, commit', sync: 'sync with remote', theme: 'choose a theme  ·  ↑ ↓ to preview' };
+let scope = ''; // a folder the search is limited to
+function searchIn(dir) { pick('find', `search in ${dir}/`); scope = dir; loadFind(); }
 function pick(mode, note) {
+  if (S.pick === 'theme') applyTheme(theme); // leaving without choosing undoes the preview
+  scope = '';
   S.pick = mode || ''; S.sel = 0; q.value = ''; refsCache = null; S.note = ''; S.noteBad = false; S.retry = '';
   clearTimeout(grepTimer);
   q.placeholder = note || HINT[S.pick] || '';
@@ -424,28 +493,226 @@ function pick(mode, note) {
   renderTop();
   if (S.pick) { q.focus(); loadPick(); } else if (document.activeElement === q) q.blur();
 }
-const loadPick = () => S.pick === 'repo' ? loadRepo() : S.pick === 'find' ? loadFind() : loadMenu();
+const loadPick = () => S.pick === 'repo' ? loadRepo() : S.pick === 'find' ? loadFind() : S.pick === 'theme' ? loadTheme() : S.pick === 'ask' ? loadAsk() : loadMenu();
+
+// ---- themes: the palettes live in the stylesheet; moving through the list previews them
+const THEMES = [
+  ['system', 'follows your OS'], ['light', ''], ['dark', ''],
+  ['midnight', 'dark'], ['abyss', 'dark'], ['forest', 'dark'], ['ember', 'dark'], ['synthwave', 'neon glow'],
+  ['phosphor', 'green CRT'], ['amber', 'amber CRT'], ['mono', 'dark'], ['contrast', 'high contrast'],
+  ['dracula', 'dark'], ['nord', 'dark'], ['gruvbox', 'dark'], ['tokyo', 'tokyo night'], ['mocha', 'catppuccin'], ['rose', 'rosé pine'],
+  ['solar-dark', 'solarized'], ['solar-light', 'solarized'], ['latte', 'catppuccin'], ['paper', 'light'], ['sakura', 'light'],
+];
+let theme = THEMES.some(([n]) => n === document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'system';
+const applyTheme = t => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; };
+function setTheme(t) { theme = t; try { localStorage.theme = t; } catch { /* no storage */ } pick(); }
+function loadTheme() {
+  const low = q.value.trim().toLowerCase();
+  P = THEMES.filter(([n, d]) => (n + ' ' + d).includes(low)).map(([n, d]) => ({ label: n, tag: n === theme ? 'current' : d, theme: n, run: () => setTheme(n) }));
+  if (!P.length) P.push({ label: 'no such theme', note: true });
+  if (!low) S.sel = Math.max(0, P.findIndex(x => x.theme === theme));
+  drawPick();
+}
 const firstRunnable = () => { if (!P[S.sel] || P[S.sel].note || 'head' in P[S.sel]) S.sel = Math.max(0, P.findIndex(x => !x.note && !('head' in x))); };
 
-const K = k => (mac ? '⌘' : 'ctrl ') + k;
+const K = k => (mac ? '⌘' : 'ctrl+') + k, A = k => (mac ? '⌥' : 'alt+') + k, SK = mac ? '⇧' : 'shift+';
 const sync = op => { pick('sync'); gitOp(op); };
-const commands = () => [
-  ['save file', K('S'), save],
-  ['commit', toCommit().length ? toCommit().length + ' files' : '', () => { pick(); $('cm').focus(); }],
-  ['fetch', S.upstream, () => sync('fetch')],
-  ['pull', S.behind ? '↓' + S.behind : '', () => sync('pull')],
-  [S.upstream ? 'push' : 'publish branch', S.ahead ? '↑' + S.ahead : '', () => sync('push')],
-  ['switch branch', S.branch, () => pick('branch')],
-  ['new branch', '', () => pick('branch')],
-  ['compare against', S.base, () => pick('base')],
-  ['open repository', K('O'), () => pick('repo')],
-  ['view: edit', '⌥1', () => setView('edit')], ['view: diff', '⌥2', () => setView('diff')], ['view: split', '⌥3', () => setView('split')],
-  ['next change', '⌥↓', () => jump(1)], ['previous change', '⌥↑', () => jump(-1)],
-  ['show changes', '', () => showTab('changes')], ['show files', '', () => showTab('files')],
-  ['collapse all folders', '', () => { S.tab = 'files'; fold(false); }], ['expand all folders', '', () => { S.tab = 'files'; fold(true); }],
-  ...(S.stash ? [['restore stashed changes', S.stash, () => sync('unstash')]] : []),
-  ...(cur && S.dirty.includes(S.path) ? [['discard changes in this file', 'asks first', () => { S.tab = 'changes'; S.ask = S.path; renderSide(); }]] : []),
-];
+const finder = mac ? 'Finder' : 'file manager';
+const KEEP = true; // a command returning this keeps the palette open (it put something new in it)
+// [label, shortcut, run, extra words it answers to, live detail]. Built fresh each time, so only what applies right now is listed.
+const commands = () => {
+  const f = cur && S.path, dirtyHere = f && S.dirty.includes(S.path), n = toCommit().length, web = S.web;
+  return [
+    'files',
+    ['go to file…', K('P'), () => { q.value = ''; loadFind(); return KEEP; }, 'open find search quick'],
+    ['recent files', K('E'), () => { q.value = ''; loadFind(); return KEEP; }, 'previous back history last switch'],
+    ...(f ? [
+      ['find in this file…', K('F'), () => { q.value = '/'; loadFind(); return KEEP; }, 'search text lines'],
+      ['go to line…', K('G'), () => { q.value = ':'; loadFind(); return KEEP; }, 'jump number row'],
+    ] : []),
+    ['new file…', A('N'), newFile, 'create add touch make'],
+    ...(f && !cur.gone ? [
+      ['rename or move this file…', A('R'), renameFile, 'mv move path'],
+      ['duplicate this file…', '', duplicateFile, 'copy clone cp'],
+      ['delete this file', '', deleteFile, 'remove rm trash'],
+    ] : []),
+    ['save file', K('S'), save, 'write'],
+    ['save all files', K(mac ? '⌥S' : 'alt+S'), saveAll, 'write every'],
+    ...(f && isDirty(cur) ? [['revert unsaved edits', '', revertEdits, 'undo reload disk discard unsaved']] : []),
+    ...(dirtyHere ? [['discard changes in this file', '', () => confirmAsk(`discard all changes in ${S.path}`, () => discard(S.path)), 'reset revert undo', 'asks first']] : []),
+    ...(f ? [
+      ['copy path', '', () => copy(S.root + '/' + S.path), 'clipboard absolute full'],
+      ['copy relative path', '', () => copy(S.path), 'clipboard'],
+      ['copy file name', '', () => copy(S.path.slice(S.path.lastIndexOf('/') + 1)), 'clipboard'],
+      ['copy path and line', '', () => copy(`${S.path}:${lineAt()}`), 'clipboard reference location'],
+      ['reveal file in ' + finder, '', () => openWith('file', S.path), 'show folder explorer locate'],
+      ['reveal file in sidebar', '', () => revealFile(S.path), 'locate tree select show folder'],
+      ['open file in VS Code', '', () => openWith('code', S.path, lineAt()), 'editor ide external code'],
+    ] : []),
+    'repository',
+    ['open folder…', K(SK + 'O'), browse, 'repository repo project choose dialog browse system'],
+    ['open repository', K('O'), () => pick('repo'), 'folder project recent switch'],
+    ['open repository folder in ' + finder, '', () => openWith('folder'), 'show folder explorer root'],
+    ['open terminal here', '', () => openWith('terminal'), 'shell console cli command line'],
+    ...(web ? [
+      ['open repository on ' + host(), '', () => window.open(web), 'browser remote web site github gitlab'],
+      ...(f ? [['open this file on ' + host(), '', () => window.open(fileWeb()), 'browser remote web permalink link github gitlab']] : []),
+      ...(S.branch ? [['create pull request', '', () => window.open(prWeb()), 'pr merge request github gitlab compare']] : []),
+    ] : []),
+    ['reload from disk', '', () => { sig = ''; refresh(); }, 'refresh update'],
+    'git',
+    ['commit', K('↵'), () => { pick(); $('cm').focus(); }, 'save snapshot', n ? n + ' files' : ''],
+    ...(S.dirty.length ? [
+      ['include all files in commit', '', () => { S.skip.clear(); S.tab = 'changes'; renderSide(); }, 'tick check select stage all'],
+      ['exclude all files from commit', '', () => { S.skip = new Set(S.dirty); S.tab = 'changes'; renderSide(); }, 'untick uncheck none unstage'],
+      ['stash changes', '', () => sync('stash'), 'shelve put aside save'],
+      ['discard all changes', '', () => confirmAsk(`discard all changes in ${S.dirty.length} files`, discardAll), 'reset clean revert everything', 'asks first'],
+    ] : []),
+    ...(S.stash ? [['restore stashed changes', '', () => sync('unstash'), 'pop unstash apply', S.stash]] : []),
+    ['fetch', '', () => sync('fetch'), 'sync remote update', S.upstream],
+    ['pull', '', () => sync('pull'), 'sync remote download update', S.behind ? '↓' + S.behind : ''],
+    [S.upstream ? 'push' : 'publish branch', '', () => sync('push'), 'sync remote upload', S.ahead ? '↑' + S.ahead : ''],
+    ['switch branch…', A('B'), () => pick('branch'), 'checkout change', S.branch],
+    ['new branch…', '', () => pick('branch'), 'create checkout'],
+    ...(S.branch ? [['copy branch name', '', () => copy(S.branch), 'clipboard']] : []),
+    ['compare against…', '', () => pick('base'), 'base diff vs target', S.base],
+    ...(S.base !== 'HEAD' ? [['compare against last commit', '', () => setBase('HEAD'), 'base diff vs head reset']] : []),
+    ...(S.upstream && S.base !== S.upstream ? [['compare against ' + S.upstream, '', () => setBase(S.upstream), 'base diff vs remote upstream']] : []),
+    'navigate',
+    ['next change', A('↓'), () => jump(1), 'hunk diff jump'], ['previous change', A('↑'), () => jump(-1), 'hunk diff jump'],
+    ['next changed file', A(']'), () => stepFile(1), 'jump'], ['previous changed file', A('['), () => stepFile(-1), 'jump'],
+    'view',
+    ['view: edit', A('1'), () => setView('edit'), 'editor only'], ['view: diff', A('2'), () => setView('diff'), 'only'], ['view: split', A('3'), () => setView('split'), 'side by side both'],
+    ['toggle sidebar', K('B'), toggleSidebar, 'hide show panel tree'],
+    ['show changes', '', () => showTab('changes'), 'sidebar tab modified'], ['show files', '', () => showTab('files'), 'sidebar tab tree all'],
+    ['collapse all folders', '', () => { S.tab = 'files'; fold(false); }, 'close tree'], ['expand all folders', '', () => { S.tab = 'files'; fold(true); }, 'open tree'],
+    ['reset sidebar width', '', () => { document.body.style.removeProperty('--sw'); try { delete localStorage.sw; } catch { } }, 'size resize'],
+    ['theme…', '', () => pick('theme'), 'color colour appearance dark light mode scheme', theme],
+    ['keyboard shortcuts', K('/'), () => { q.value = '>?'; loadFind(); return KEEP; }, 'keys help bindings hotkeys'],
+  ];
+};
+// Every word typed must start a word of the command (or its extra words); whole-label matches come first.
+function matchCommands(raw, max = 99) {
+  const low = raw.trim().toLowerCase(), words = low.split(/\s+/).filter(Boolean), hits = [];
+  for (const c of commands()) {
+    if (typeof c === 'string') { if (!low && max > 3) hits.push({ score: 0, head: c }); continue; } // group titles, only on the full list
+    const [label, key, run, kw = '', tag = ''] = c, l = label.toLowerCase(), all = (l + ' ' + kw).split(/[^a-z0-9]+/);
+    const score = !low ? 0 : l.startsWith(low) ? 0 : l.includes(low) ? 1 : words.every(w => all.some(x => x.startsWith(w))) ? 2 : -1;
+    if (score >= 0) hits.push({ score, label, key, tag, run });
+  }
+  return hits.sort((a, b) => a.score - b.score).slice(0, max);
+}
+
+// ---- small helpers behind the commands
+const host = () => /github/.test(S.web) ? 'GitHub' : /gitlab/.test(S.web) ? 'GitLab' : /bitbucket/.test(S.web) ? 'Bitbucket' : 'the web';
+const fileWeb = (p = S.path, line = lineAt()) => `${S.web}/${/gitlab/.test(S.web) ? '-/' : ''}blob/${enc(S.upstream ? S.upstream.slice(S.upstream.indexOf('/') + 1) : S.branch || 'HEAD')}/${p.split('/').map(enc).join('/')}${line ? '#L' + line : ''}`;
+const prWeb = () => /gitlab/.test(S.web) ? `${S.web}/-/merge_requests/new?merge_request%5Bsource_branch%5D=${enc(S.branch)}` : `${S.web}/compare/${enc(S.branch)}?expand=1`;
+const lineAt = () => ta.value.slice(0, ta.selectionStart).split('\n').length;
+let flashTimer = 0;
+function flash(text, bad) {
+  pick(); clearTimeout(flashTimer);
+  $('path').innerHTML = `<span class=${bad ? 'bad' : 'ok'}>${esc(text)}</span>`;
+  flashTimer = setTimeout(renderPath, 1600);
+}
+const copy = (t, what) => navigator.clipboard.writeText(t).then(() => flash('copied ' + (what || t)), () => flash('could not copy', true));
+async function openWith(what, p = '', line = 0) {
+  const j = await api(`/api/reveal?r=${enc(R)}&what=${what}&path=${enc(p)}&line=${line}`, { method: 'POST', headers: { 'x-diffed': '1' } }).catch(() => ({ ok: false, out: 'request failed' }));
+  if (!j.ok) flash(j.out || j.error || 'failed', true);
+}
+function toggleSidebar() {
+  const off = document.body.classList.toggle('nosb');
+  try { localStorage.nosb = off ? '1' : ''; } catch { /* no storage */ }
+  onScroll();
+}
+try { if (localStorage.nosb) document.body.classList.add('nosb'); } catch { /* no storage */ }
+function revealFile(p) {
+  if (document.body.classList.contains('nosb')) toggleSidebar();
+  const i = p.lastIndexOf('/');
+  if (i > 0) reveal(p.slice(0, i)); else { S.tab = 'files'; renderSide(); }
+  list.children[L.indexOf(p)]?.scrollIntoView({ block: 'center' });
+}
+function stepFile(d) {
+  const all = Object.keys(S.status).sort(); if (!all.length) return;
+  const i = all.indexOf(S.path);
+  open(all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]);
+}
+async function saveAll() {
+  let bad = 0;
+  for (const [p, b] of bufs) if (isDirty(b) && !b.gone && !b.binary && !await write(p, b)) bad++;
+  if (bad) flash(`${bad} files could not be saved`, true);
+  refresh();
+}
+function revertEdits() { cur.text = cur.saved; ta.value = cur.text; delete D[S.path]; show(); paint(true); renderSide(); }
+async function discardAll(paths = [...S.dirty]) {
+  for (const p of paths) { const b = bufs.get(p); if (b) b.text = b.saved; delete D[p]; }
+  if (cur && paths.includes(S.path)) ta.value = cur.text;
+  const j = await post('discard', { paths });
+  await refresh(); renderSide(); report(j);
+}
+
+// ---- asking: the palette doubles as a one-line prompt or a confirmation
+let ASK = () => [];
+function ask(hint, value, rows, selFrom = value.length) {
+  ASK = rows; pick('ask', hint); q.value = value; q.setSelectionRange(selFrom, value.length); loadAsk();
+}
+function loadAsk() { P = ASK(q.value); firstRunnable(); drawPick(); }
+const confirmAsk = (what, run) => ask('enter to confirm  ·  esc to cancel', '', () => [{ label: what, run }, { label: 'cancel', run: () => {} }]);
+const cleanPath = v => v.trim().replace(/^\.?\/+/, '').replace(/\/+/g, '/');
+const folderOf = () => S.path.includes('/') ? S.path.slice(0, S.path.lastIndexOf('/') + 1) : '';
+// Ask for a path; refuse empty ones, folders and ones already taken.
+const askPath = (hint, start, verb, run, selFrom) => ask(hint, start, v => {
+  const p = cleanPath(v);
+  if (!p || p.endsWith('/')) return [{ label: 'type a file path, folders are created as needed', note: true }];
+  if (S.files.includes(p)) return [{ label: `${p} already exists`, note: true }, { label: 'open it', run: () => open(p) }];
+  return [{ label: `${verb} ${p}`, run: () => run(p) }];
+}, selFrom);
+async function putFile(p, text) {
+  const r = await fetch(`/api/file?r=${enc(R)}&path=${enc(p)}`, { method: 'PUT', headers: { 'x-diffed': '1' }, body: text }).catch(() => null);
+  if (!r?.ok) return flash('could not write ' + p, true);
+  await refresh(); await open(p);
+}
+function newFile(dir = folderOf()) { askPath('new file: path inside the repository', dir, 'create', p => putFile(p, '')); return KEEP; }
+function duplicateFile(p = S.path) {
+  askPath('copy to', p, 'copy to', async to => {
+    const b = bufs.get(p), t = b ? b.text : (await getFile(p)).text;
+    if (t == null) return flash('only text files can be copied here', true);
+    await putFile(to, t);
+  }, p.lastIndexOf('/') + 1);
+  return KEEP;
+}
+// Works for a file or a whole folder; anything open underneath is saved first and follows the move.
+function renameFile(from = S.path, isDir = false) {
+  const at = from.lastIndexOf('/') + 1, dot = isDir ? 0 : from.slice(at).lastIndexOf('.');
+  ask('rename or move to', from, v => {
+    const p = cleanPath(v).replace(/\/$/, '');
+    if (!p || p === from) return [{ label: 'type the new path, folders are created as needed', note: true }];
+    if (S.files.includes(p) || S.dirs.includes(p)) return [{ label: `${p} already exists`, note: true }];
+    return [{ label: `move to ${p}`, run: () => movePath(from, p, isDir) }];
+  }, at);
+  if (dot > 0) q.setSelectionRange(at, at + dot); // just the name, like a file manager
+  return KEEP;
+}
+async function movePath(from, to, isDir) {
+  const under = p => isDir ? p.startsWith(from + '/') : p === from;
+  for (const [p, b] of bufs) if (under(p) && isDirty(b) && !b.gone && !await write(p, b)) return flash('could not save ' + p, true);
+  const j = await post('rename', { paths: [from, to] });
+  if (!j.ok) return report(j);
+  const was = S.path, moved = under(was);
+  for (const p of [...bufs.keys()]) if (under(p)) bufs.delete(p);
+  for (const p in D) if (under(p)) delete D[p];
+  S.recent = S.recent.filter(p => !under(p));
+  if (moved) { cur = null; S.path = ''; }
+  await refresh();
+  if (moved) await open(to + was.slice(from.length));
+}
+async function removeFile(p) {
+  const j = await post('remove', { paths: [p] });
+  if (!j.ok) return report(j);
+  bufs.delete(p); delete D[p]; S.recent = S.recent.filter(x => x !== p);
+  if (p === S.path) { cur = null; S.path = ''; history.replaceState(null, '', location.pathname + location.search); show(); }
+  await refresh(); renderSide();
+}
+function deleteFile() { const p = S.path; confirmAsk(`delete ${p}`, () => removeFile(p)); return KEEP; }
 
 function rank(low, src, lower, max) {
   const hits = [];
@@ -461,20 +728,48 @@ const fileItem = p => ({ file: p, run: () => open(p) });
 function loadFind() {
   clearTimeout(grepTimer);
   const raw = q.value, items = [];
-  if (raw.startsWith('>')) {
-    const low = raw.slice(1).trim().toLowerCase();
-    for (const [label, tag, run] of commands()) if (label.toLowerCase().includes(low)) items.push({ label, tag, run });
+  if (raw.startsWith('>?')) {
+    items.push({ head: 'keyboard shortcuts' }, ...matchCommands(raw.slice(2)).filter(c => c.key || (c.head && !raw.slice(2).trim())).map(c => ({ ...c, tag: '' })).filter((c, i, a) => !c.head || (a[i + 1] && !a[i + 1].head)));
+    items.push({ label: `${K('K')} search  ·  ${K(SK + 'P')} commands  ·  esc closes`, note: true });
+  } else if (raw.startsWith('>')) {
+    items.push(...matchCommands(raw.slice(1)));
     if (!items.length) items.push({ label: 'no such command', note: true });
+  } else if (raw.startsWith(':')) {
+    const n = parseInt(raw.slice(1), 10);
+    if (!cur || cur.gone || cur.binary) items.push({ label: 'open a file first', note: true });
+    else if (n > 0) items.push({ label: `go to line ${Math.min(n, E.n)}`, tag: `of ${E.n}`, run: () => goto(Math.min(n, E.n) - 1) });
+    else items.push({ label: `type a line number, 1 to ${E.n}`, note: true });
+  } else if (raw.startsWith('/')) {
+    const v = raw.slice(1), low = v.toLowerCase();
+    if (!cur || cur.gone || cur.binary) items.push({ label: 'open a file first', note: true });
+    else if (!v) items.push({ label: 'type to search this file', note: true });
+    else {
+      for (let i = 0; i < E.n && items.length < 300; i++) {
+        const t = E.lines[i], at = t.toLowerCase().indexOf(low);
+        if (at < 0) continue;
+        const from = Math.max(0, at - 40), line = t.slice(from, at + v.length + 120);
+        items.push({ html: esc(line.slice(0, at - from)) + '<em>' + esc(line.slice(at - from, at - from + v.length)) + '</em>' + esc(line.slice(at - from + v.length)), tag: 'line ' + (i + 1), title: t.trim(), run: () => goto(i, at, v.length) });
+      }
+      if (!items.length) items.push({ label: 'not in this file', note: true });
+      else if (items.length >= 300) items.push({ label: 'first 300 lines shown', note: true });
+    }
   } else {
     const v = raw.trim(), low = v.toLowerCase();
     if (!v) {
       const known = new Set(S.files), rec = S.recent.filter(p => p !== S.path && known.has(p)).slice(0, 8);
-      if (rec.length) items.push({ head: 'recent' }, ...rec.map(fileItem));
-      items.push({ head: 'type to search files, folders and text  ·  > lists commands' });
+      if (scope) items.push({ head: `type to search file names and text inside ${scope}/` });
+      else {
+        if (rec.length) items.push({ head: 'recent' }, ...rec.map(fileItem));
+        items.push({ head: 'type to search files, folders and text  ·  > lists commands' });
+      }
     } else {
-      const files = rank(low, S.files, S.lower, 10), dirs = S.dirs.filter(d => d.toLowerCase().includes(low)).sort((a, b) => a.length - b.length).slice(0, 5);
+      const inScope = p => !scope || p.startsWith(scope + '/'), src = scope ? S.files.filter(inScope) : S.files;
+      const files = rank(low, src, scope ? src.map(f => f.toLowerCase()) : S.lower, 10), dirs = S.dirs.filter(d => inScope(d) && d.toLowerCase().includes(low)).sort((a, b) => a.length - b.length).slice(0, 5);
       if (files.length) items.push({ head: 'files' }, ...files.map(fileItem));
       if (dirs.length) items.push({ head: 'folders' }, ...dirs.map(d => ({ dir: d, run: () => reveal(d) })));
+      // Commands are found without the > too, when the words say so clearly.
+      const cmds = v.length >= 3 && !scope ? matchCommands(v, 3).filter(c => c.score < 2) : [];
+      if (cmds.length) items.push({ head: 'commands' }, ...cmds);
       if (v.length >= 2) { items.push({ label: 'searching text…', note: true }); grepTimer = setTimeout(() => grep(v, items), 160); }
       else if (!items.length) items.push({ label: 'nothing found', note: true });
     }
@@ -482,7 +777,7 @@ function loadFind() {
   P = items; firstRunnable(); drawPick();
 }
 async function grep(v, items) {
-  const j = await api(`/api/grep?r=${enc(R)}&q=${enc(v)}`).catch(() => ({ hits: [] }));
+  const j = await api(`/api/grep?r=${enc(R)}&q=${enc(v)}&dir=${enc(scope)}`).catch(() => ({ hits: [] }));
   if (S.pick !== 'find' || q.value.trim() !== v) return;
   items.pop(); // the "searching" line
   const low = v.toLowerCase();
@@ -509,21 +804,35 @@ async function loadMenu() {
     const j = refsCache ||= await api('/api/refs?r=' + enc(R));
     if (S.pick !== mode || q.value.trim() !== v) return;
     const base = mode === 'base', go = n => base ? setBase(n) : n === S.branch ? pick() : gitOp('checkout', n);
-    const local = new Set(j.branches.map(b => b.name));
-    const row = b => ({ label: b.name, tag: [b.name === S.branch ? 'current' : base && b.name === S.base ? 'vs' : track(b.track), ago(b.when)].filter(Boolean).join(' · '), run: () => go(b.name) });
-    if (base) section('', ['HEAD', S.upstream].filter(n => n && has(n)).map(n => ({ label: n, tag: n === 'HEAD' ? 'last commit' : 'remote', run: () => setBase(n) })));
+    const local = new Set(j.branches.map(b => b.name)), starred = stars();
+    const row = b => ({ label: b.name, star: b.name, tag: [b.name === S.branch ? 'current' : base && b.name === S.base ? 'vs' : track(b.track), ago(b.when)].filter(Boolean).join(' · '), run: () => go(b.name) });
+    // When switching, a remote branch you already have locally is just noise.
+    const remotes = j.remotes.filter(b => base || !local.has(b.name.slice(b.name.indexOf('/') + 1)));
+    // Starred branches, local or remote, go above everything else and leave their usual section.
+    section('starred', [...j.branches, ...remotes].filter(b => starred.has(b.name) && has(b.name)).map(row));
+    if (base) section('', ['HEAD', S.upstream].filter(n => n && has(n) && !starred.has(n)).map(n => ({ label: n, tag: n === 'HEAD' ? 'last commit' : 'remote', run: () => setBase(n) })));
     else {
       if (S.retry) items.push({ label: `stash changes, switch to ${S.retry}`, run: () => gitOp('stashswitch', S.retry) });
       items.push(...stash);
     }
-    section('local', j.branches.filter(b => has(b.name)).map(row));
-    // When switching, a remote branch you already have locally is just noise.
-    section('remote', j.remotes.filter(b => has(b.name) && (base || !local.has(b.name.slice(b.name.indexOf('/') + 1)))).map(row));
+    section('local', j.branches.filter(b => has(b.name) && !starred.has(b.name)).map(row));
+    section('remote', remotes.filter(b => has(b.name) && !starred.has(b.name)).map(row));
     if (base) section('commits', j.commits.filter(c => has(c.subject) || has(c.sha)).map(c => ({ label: c.subject, tag: `${c.sha} · ${ago(c.when)}`, run: () => setBase(c.sha) })));
     if (v && !local.has(v)) items.push(base ? { label: v, tag: 'tag or commit', run: () => setBase(v) } : { label: `create branch ${v}`, tag: 'new', run: () => gitOp('create', v) });
   }
   for (const l of S.note.split('\n')) if (l.trim()) items.push({ label: l, note: true });
-  P = items; firstRunnable(); drawPick();
+  P = items;
+  if (keepStar) { const i = P.findIndex(x => x.star === keepStar); if (i >= 0) S.sel = i; keepStar = ''; }
+  firstRunnable(); drawPick();
+}
+// Starred branches, per repo, shared by the branch and base menus.
+let keepStar = '', popStar = '';
+const STARS = () => 'stars:' + S.root;
+function stars() { try { return new Set(JSON.parse(localStorage[STARS()] || '[]')); } catch { return new Set; } }
+function toggleStar(name) {
+  const s = stars(); s.has(name) ? s.delete(name) : (s.add(name), popStar = name);
+  try { localStorage[STARS()] = JSON.stringify([...s]); } catch { /* no storage */ }
+  keepStar = name; loadMenu(); // the row moves; the selection follows it
 }
 function setBase(ref) { S.base = ref; pick(); refresh(); }
 const post = (op, args = {}) => api(`/api/git?r=${enc(R)}&op=${op}`, { method: 'POST', headers: { 'x-diffed': '1' }, body: JSON.stringify(args) }).catch(() => ({ ok: false, out: 'request failed' }));
@@ -573,18 +882,21 @@ function drawPick() {
     if (x.file) return `${row} title="${attr(x.file)}">${nameHTML(x.file)}<span class=dr>${esc(x.file.slice(0, Math.max(0, x.file.lastIndexOf('/'))))}</span>${statusHTML(x.file)}</div>`;
     if (x.dir) return `${row}>${IC.dir}<span class=nm>${esc(x.dir.slice(x.dir.lastIndexOf('/') + 1))}</span><span class=dr>${esc(x.dir.slice(0, Math.max(0, x.dir.lastIndexOf('/'))))}</span></div>`;
     if (x.html) return `${row} title="${attr(x.title)}"><span class="nm code">${x.html}</span><span class="st dim">${esc(x.tag)}</span></div>`;
-    if (x.label) return `${row} title="${attr(x.label)}"><span class=nm>${esc(x.label)}</span><span class="st dim">${esc(String(x.tag || ''))}</span></div>`;
+    if (x.star) { const on = stars().has(x.star), pop = popStar === x.star; popStar = pop ? '' : popStar;
+      return `${row} title="${attr(x.label)}"><span class="star${on ? ' on' : ''}${pop ? ' pop' : ''}" data-star title="${on ? 'unstar' : 'star: keep it at the top'} (${A('S')})">${IC.star}</span><span class=nm>${esc(x.label)}</span><span class="st dim">${esc(String(x.tag || ''))}</span></div>`; }
+    if (x.label) return `${row} title="${attr(x.label)}"><span class=nm>${esc(x.label)}</span><span class="st dim">${esc(String(x.tag || ''))}${x.key ? `<kbd>${esc(x.key)}</kbd>` : ''}</span></div>`;
     if (x.browse || x.up) return `${row}>${x.up ? IC.open : ''}<span class=nm>${x.up ? '..' : 'choose folder…'}</span></div>`;
     const at = x.path.lastIndexOf('/');
     return `${row}>${IC.dir}<span class=nm>${esc(x.path.slice(at + 1))}</span><span class=dr>${x.recent ? esc(x.path.slice(0, at)) : ''}</span><span class="st ${x.git ? 'sG' : 'dim'}">${x.git ? 'git' : ''}</span></div>`;
   }).join('');
   pal.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+  if (S.pick === 'theme') applyTheme(P[S.sel]?.theme || theme);
 }
 // Enter runs the selected row. In the repo picker a repo opens and a plain folder is entered; Tab always enters.
 function choose(x, descend) {
   if (!x) { if (S.pick === 'repo' && /^[~\/]/.test(q.value)) openRepo(q.value); return; }
   if (x.note || 'head' in x) return;
-  if (x.run) { const was = S.pick; x.run(); if (was === 'find' && S.pick === 'find') pick(); return; }
+  if (x.run) { const was = S.pick, r = x.run(); if (r !== KEEP && S.pick === was && (was === 'find' || was === 'ask')) pick(); return; }
   if (x.browse) return browse();
   if (x.git && !descend) return openRepo(x.path);
   q.value = x.path.replace(/\/$/, '') + '/'; q.scrollLeft = q.scrollWidth; loadPick();
@@ -598,7 +910,12 @@ const openRepo = p => { persist(); location.href = '/?r=' + enc(p); };
 for (const id of ['repo', 'sync', 'branch', 'base']) $(id).onclick = () => { if (S.root || id === 'repo') pick(S.pick === id ? '' : id); };
 
 pal.onmousedown = e => e.preventDefault(); // keep the caret in the search box
-pal.onclick = e => { const r = e.target.closest('[data-i]'); if (r) choose(P[r.dataset.i]); };
+pal.onmousemove = e => { const i = +e.target.closest('[data-i]')?.dataset.i; if (S.pick === 'theme' && P[i]?.theme && i !== S.sel) { S.sel = i; drawPick(); } };
+pal.onclick = e => {
+  const r = e.target.closest('[data-i]'); if (!r) return;
+  if (e.target.closest('[data-star]')) return toggleStar(P[r.dataset.i].star);
+  choose(P[r.dataset.i]);
+};
 q.onfocus = () => { if (!S.pick) pick('find'); };
 q.onblur = () => setTimeout(() => { if (S.pick && S.root && document.activeElement !== q && document.hasFocus()) pick(); });
 q.oninput = () => { if (!S.pick) { const v = q.value; pick('find'); q.value = v; } S.sel = 0; loadPick(); pal.scrollTop = 0; };
@@ -609,7 +926,8 @@ q.onkeydown = e => {
     while (P[i] && (P[i].note || 'head' in P[i])) i += d;
     if (P[i]) S.sel = i;
     drawPick();
-  } else if (e.key === 'Enter' || (e.key === 'Tab' && S.pick === 'repo')) { e.preventDefault(); choose(P[S.sel], e.key === 'Tab'); }
+  } else if (e.altKey && e.code === 'KeyS' && P[S.sel]?.star) { e.preventDefault(); toggleStar(P[S.sel].star); }
+  else if (e.key === 'Enter' || (e.key === 'Tab' && S.pick === 'repo')) { e.preventDefault(); choose(P[S.sel], e.key === 'Tab'); }
   else if (e.key === 'Escape' && S.root) { pick(); ta.focus(); }
 };
 
@@ -724,12 +1042,16 @@ async function reload() {
 
 function keepScroll() { if (cur) { cur.top = ed.scrollTop; cur.left = ed.scrollLeft; cur.dtop = df.scrollTop; cur.dleft = df.scrollLeft; } }
 
-function show() {
-  const b = cur, p = S.path, i = p.lastIndexOf('/');
+function renderPath() {
+  const p = S.path, i = p.lastIndexOf('/');
   $('path').title = p;
   $('path').innerHTML = `<span class=dim>${esc(p.slice(0, i + 1))}</span><span>${esc(p.slice(i + 1))}</span>`;
+}
+function show() {
+  const b = cur, p = S.path, i = p.lastIndexOf('/');
+  renderPath();
   document.title = p ? p.slice(i + 1) + ' — diffed' : 'diffed';
-  const msg = S.stale ? 'diffed was updated\n\nstop the server and start it again:\nnode diffed.mjs' : !b ? `no file open\n\n${mac ? '⌘' : 'ctrl '}P  find file\n${mac ? "⌘" : "ctrl "}O  open repo\n${mac ? '⌘' : 'ctrl '}S  save\n${mac ? '⌥' : 'alt '}↑↓  jump between changes` : b.binary ? 'binary or too large to show' : b.gone && b.head == null ? 'not found' : '';
+  const msg = S.stale ? 'diffed was updated\n\nstop the server and start it again:\nnode diffed.mjs' : !b ? `no file open\n\n${K('P')}  find file\n${K(SK + 'P')}  commands\n${K('O')}  open repo\n${A('N')}  new file\n${K('/')}  all shortcuts` : b.binary ? 'binary or too large to show' : b.gone && b.head == null ? 'not found' : '';
   $('msg').textContent = msg;
   panes.className = msg ? 'v-none' : 'v-' + (b.gone ? 'diff' : S.view);
   for (const v of $('views').children) v.className = v.dataset.v === S.view ? 'on' : '';
@@ -860,11 +1182,11 @@ function revert(k) {
   setText([...E.lines.slice(0, B.b0), ...b.hl.slice(B.a0, B.a1), ...E.lines.slice(B.b1)].join('\n'));
 }
 
-function goto(line) {
+function goto(line, col = 0, len = 0) {
   if (cur.gone) return;
   if (S.view === 'diff') setView('edit');
-  let pos = 0; for (let i = 0; i < line && i < E.n; i++) pos += E.lines[i].length + 1;
-  ta.focus({ preventScroll: true }); ta.setSelectionRange(pos, pos);
+  let pos = col; for (let i = 0; i < line && i < E.n; i++) pos += E.lines[i].length + 1;
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(pos, pos + len);
   ed.scrollTop = Math.max(0, line * LH - ed.clientHeight / 3);
 }
 
@@ -936,6 +1258,14 @@ function indent(out) {
   if (s === e) { const c = Math.max(a, s - (src.length - dst.length)); ta.setSelectionRange(c, c); } else ta.setSelectionRange(a, a + dst.length);
 }
 ta.addEventListener('keydown', e => {
+  // With nothing selected, cut and copy take the whole line: select it and let the browser do the rest.
+  if ((mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyX' || e.code === 'KeyC') && ta.selectionStart === ta.selectionEnd) {
+    const v = ta.value, s = ta.selectionStart, a = v.lastIndexOf('\n', s - 1) + 1, z = v.indexOf('\n', s);
+    if (e.code === 'KeyX' && ta.readOnly) return;
+    ta.setSelectionRange(a, z < 0 ? v.length : z + 1);
+    if (e.code === 'KeyC') setTimeout(() => ta.setSelectionRange(s, s)); // copying leaves the caret where it was
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || ta.readOnly) return;
   if (e.key === 'Tab') { e.preventDefault(); indent(e.shiftKey); }
   else if (e.key === 'Enter') {
@@ -959,11 +1289,306 @@ df.onclick = e => {
 $('views').onclick = e => { const v = e.target.closest('[data-v]'); if (v) setView(v.dataset.v); };
 $('save').onclick = save;
 
+// ---- right-click: a menu built from whatever is under the pointer. Shift+right-click gives the browser's own.
+const ctx = $('ctx');
+let M = [], msel = -1, marked = null;
+const short = (t, n = 22) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+// Items are [label, run, shortcut], or { label, run, key, off, danger }, '-' for a divider, { head } for a title; falsy ones are dropped.
+function openMenu(items, x, y, mark) {
+  closeMenu();
+  M = [];
+  for (const it of items) {
+    if (!it) continue;
+    if (it === '-') { if (M.length && !M.at(-1).sep && !M.at(-1).head) M.push({ sep: true }); continue; }
+    M.push(Array.isArray(it) ? { label: it[0], run: it[1], key: it[2] } : it);
+  }
+  while (M.length && M.at(-1).sep) M.pop();
+  if (!M.some(m => m.run && !m.off)) return;
+  marked = mark || null; marked?.classList.add('ctx');
+  msel = -1; drawMenu(); ctx.hidden = false; ctx.scrollTop = 0;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + 'px';
+  ctx.style.top = Math.max(4, y + h <= innerHeight - 4 ? y : y - h >= 4 ? y - h : innerHeight - h - 4) + 'px';
+}
+function drawMenu() {
+  ctx.innerHTML = M.map((m, i) => m.sep ? '<div class=sep></div>' : m.head != null ? `<div class="row head">${m.head}</div>`
+    : `<div class="row${i === msel ? ' sel' : ''}${m.off ? ' off' : ''}${m.danger ? ' danger' : ''}" ${m.off ? '' : `data-i=${i}`}><span class=nm>${esc(m.armed ? 'click again: ' + m.label : m.label)}</span>${m.key && !m.armed ? `<kbd>${esc(m.key)}</kbd>` : ''}</div>`).join('');
+  ctx.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+}
+function closeMenu() {
+  if (ctx.hidden) return;
+  ctx.hidden = true; M = []; marked?.classList.remove('ctx'); marked = null;
+}
+// Anything destructive needs a second click (or a second Enter) on the same row.
+function runMenu(i) {
+  const m = M[i]; if (!m || !m.run || m.off) return;
+  if (m.danger && !m.armed) { for (const x of M) x.armed = false; m.armed = true; msel = i; return drawMenu(); }
+  closeMenu(); m.run();
+}
+const stepMenu = (from, d) => { for (let i = from + d; M[i]; i += d) if (M[i].run && !M[i].off) return i; return -1; };
+ctx.onmousedown = e => e.preventDefault(); // keep focus (and the selection) where it was
+ctx.onmousemove = e => { const i = +(e.target.closest('[data-i]')?.dataset.i ?? -1); if (i !== msel) { msel = i; drawMenu(); } };
+ctx.onmouseleave = () => { if (msel >= 0 && !M[msel]?.armed) { msel = -1; drawMenu(); } };
+ctx.onclick = e => { const r = e.target.closest('[data-i]'); if (r) runMenu(+r.dataset.i); };
+addEventListener('mousedown', e => { if (!e.target.closest('#ctx')) closeMenu(); }, true);
+addEventListener('wheel', e => { if (!e.target.closest?.('#ctx')) closeMenu(); }, { capture: true, passive: true });
+addEventListener('blur', closeMenu); addEventListener('resize', closeMenu);
+addEventListener('keydown', e => {
+  if (ctx.hidden) return;
+  const k = e.key;
+  if (e.metaKey || e.ctrlKey || e.altKey) return closeMenu(); // a real shortcut: let it through
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (k === 'Escape') closeMenu();
+  else if (k === 'ArrowDown') { const i = stepMenu(msel, 1); msel = i < 0 ? stepMenu(-1, 1) : i; drawMenu(); }
+  else if (k === 'ArrowUp') { const i = stepMenu(msel < 0 ? M.length : msel, -1); msel = i < 0 ? stepMenu(M.length, -1) : i; drawMenu(); }
+  else if (k === 'Home' || k === 'End') { msel = k === 'Home' ? stepMenu(-1, 1) : stepMenu(M.length, -1); drawMenu(); }
+  else if (k === 'Enter' || k === ' ') runMenu(msel);
+  else if (k.length === 1) { // type a letter to jump to the next row starting with it
+    const hit = i => M[i].run && !M[i].off && M[i].label.toLowerCase().startsWith(k.toLowerCase());
+    let i = M.findIndex((_, i) => i > msel && hit(i)); if (i < 0) i = M.findIndex((_, i) => hit(i));
+    if (i >= 0) { msel = i; drawMenu(); }
+  }
+}, true);
+
+// The repo file some text points at: a path in quotes, an import, a bare file name.
+const TRY = ['', '.js', '.ts', '.tsx', '.jsx', '.mjs', '.json', '.css', '.md', '/index.js', '/index.ts', '/index.tsx'];
+function fileNear(text) {
+  const t = text.trim().replace(/^['"`(<\[]+|['"`)>\];,]+$/g, '');
+  if (t.length < 2 || t.length > 200 || /\s/.test(t) || !/[a-z]/i.test(t)) return '';
+  const out = [];
+  for (const s of (t[0] === '/' ? t : t[0] === '.' ? folderOf() + t : t).split('/')) { if (s === '..') out.pop(); else if (s && s !== '.') out.push(s); }
+  const p = out.join('/'), all = new Set(S.files);
+  for (const x of TRY) if (all.has(p + x) && p + x !== S.path) return p + x;
+  if (!/[./]/.test(t)) return '';
+  const tail = t.replace(/^[./]+/, ''), hits = S.files.filter(f => f !== S.path && TRY.some(x => f.endsWith('/' + tail + x) || f === tail + x));
+  return hits.length === 1 ? hits[0] : '';
+}
+// What the caret sits in: the selection, else the quoted string around it, else the path-like word.
+function tokenAt() {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  if (e > s) return v.slice(s, e);
+  const a = v.lastIndexOf('\n', s - 1) + 1, z = v.indexOf('\n', s), line = v.slice(a, z < 0 ? v.length : z), c = s - a;
+  for (const qt of `'"\``) { const l = line.lastIndexOf(qt, c - 1), r = line.indexOf(qt, c); if (l >= 0 && r > l && !line.slice(l + 1, c).includes(qt)) return line.slice(l + 1, r); }
+  let l = c, r = c; while (l > 0 && /[\w./@~-]/.test(line[l - 1])) l--; while (r < line.length && /[\w./@~-]/.test(line[r])) r++;
+  return line.slice(l, r);
+}
+
+function fileItems(p, inSide) {
+  const st = S.status[p], dirty = S.dirty.includes(p), gone = st === 'D', dir = p.slice(0, p.lastIndexOf('/') + 1), mine = p === S.path;
+  const b = bufs.get(p), unsaved = b && isDirty(b) && !b.gone;
+  return [
+    { head: nameHTML(p) + `<span class=dr>${esc(dir.slice(0, -1))}</span>` },
+    !mine && ['open', () => open(p)],
+    mine && unsaved && ['save', save, K('S')],
+    dirty && (S.skip.has(p) ? ['include in commit', () => { S.skip.delete(p); renderSide(); }] : ['leave out of commit', () => { S.skip.add(p); renderSide(); }]),
+    dirty && S.dirty.length > 1 && ['commit only this file…', () => { S.skip = new Set(S.dirty.filter(x => x !== p)); S.tab = 'changes'; renderSide(); $('cm').focus(); }],
+    dirty && { label: gone ? 'restore deleted file' : st === '?' || st === 'A' ? 'discard new file' : 'discard changes', danger: !gone, run: () => discard(p) },
+    '-',
+    !gone && ['rename or move…', () => renameFile(p), mine ? A('R') : ''],
+    !gone && ['duplicate…', () => duplicateFile(p)],
+    !gone && { label: 'delete', danger: true, run: () => removeFile(p) },
+    ['new file in this folder…', () => newFile(dir)],
+    '-',
+    ['copy path', () => copy(S.root + '/' + p)],
+    ['copy relative path', () => copy(p)],
+    ['copy name', () => copy(p.slice(dir.length))],
+    '-',
+    !gone && ['reveal in ' + finder, () => openWith('file', p)],
+    (!inSide || S.tab === 'changes') && !gone && ['reveal in files tree', () => revealFile(p)],
+    !gone && ['open in VS Code', () => openWith('code', p, mine ? lineAt() : 0)],
+    S.web && st !== '?' && st !== 'A' && ['open on ' + host(), () => window.open(fileWeb(p, 0))],
+  ];
+}
+function folderItems(d) {
+  const under = S.dirty.filter(p => p.startsWith(d + '/')), open = isOpen(d);
+  return [
+    { head: `${IC.dir}<span class=nm>${esc(d.slice(d.lastIndexOf('/') + 1))}</span><span class=dr>${esc(d.slice(0, Math.max(0, d.lastIndexOf('/'))))}</span>` },
+    [open ? 'collapse' : 'expand', () => { S.toggled.has(d) ? S.toggled.delete(d) : S.toggled.add(d); renderSide(); }],
+    ['new file here…', () => newFile(d + '/')],
+    ['search in this folder…', () => searchIn(d)],
+    ['rename or move…', () => renameFile(d, true)],
+    '-',
+    under.length && under.length < S.dirty.length && [`commit only this folder… (${under.length})`, () => { S.skip = new Set(S.dirty.filter(p => !under.includes(p))); S.tab = 'changes'; renderSide(); $('cm').focus(); }],
+    under.length && { label: `discard ${under.length} changed ${under.length > 1 ? 'files' : 'file'} here`, danger: true, run: () => discardAll(under) },
+    '-',
+    ['copy path', () => copy(S.root + '/' + d)],
+    ['copy relative path', () => copy(d)],
+    '-',
+    ['reveal in ' + finder, () => openWith('file', d)],
+    ['open terminal here', () => openWith('terminal', d)],
+    '-',
+    ['collapse all folders', () => fold(false)], ['expand all folders', () => fold(true)],
+  ];
+}
+const commitItems = () => {
+  const n = toCommit().length;
+  return [
+    ['commit' + (n ? ` ${n} ${n > 1 ? 'files' : 'file'}…` : ''), () => $('cm').value.trim() && n ? commit() : $('cm').focus(), K('↵')],
+    S.dirty.length && S.skip.size && ['include all files', () => { S.skip.clear(); S.tab = 'changes'; renderSide(); }],
+    n && ['leave all files out', () => { S.skip = new Set(S.dirty); S.tab = 'changes'; renderSide(); }],
+    '-',
+    S.dirty.length && ['stash changes', () => sync('stash')],
+    S.stash && ['restore stashed changes', () => sync('unstash')],
+    S.dirty.length && { label: `discard all changes (${S.dirty.length})`, danger: true, run: () => discardAll() },
+  ];
+};
+const sideItems = () => [
+  ['new file…', () => newFile(''), A('N')],
+  S.tab === 'changes' ? ['show all files', () => showTab('files')] : ['show changes', () => showTab('changes')],
+  ...(S.tab === 'files' ? [['collapse all folders', () => fold(false)], ['expand all folders', () => fold(true)]] : []),
+  '-', ...(S.tab === 'changes' ? commitItems().slice(1) : []),
+  '-', ['hide sidebar', toggleSidebar, K('B')],
+];
+const syncItems = () => [
+  ['fetch', () => sync('fetch')],
+  ['pull' + (S.behind ? ` ↓${S.behind}` : ''), () => sync('pull')],
+  [S.upstream ? 'push' + (S.ahead ? ` ↑${S.ahead}` : '') : 'publish branch', () => sync('push')],
+];
+const repoItems = () => [
+  S.root && { head: `<span class=nm>${esc(S.root)}</span>` },
+  ['open repository…', () => pick('repo'), K('O')],
+  ['open folder…', browse, K(SK + 'O')],
+  ...recents().filter(r => r !== S.root).slice(0, 4).map(r => ['open ' + r.slice(r.lastIndexOf('/') + 1), () => openRepo(r)]),
+  ...(S.root ? ['-',
+    ['copy path', () => copy(S.root)],
+    ['reveal in ' + finder, () => openWith('folder')],
+    ['open terminal here', () => openWith('terminal')],
+    S.web && ['open on ' + host(), () => window.open(S.web)],
+  ] : []),
+];
+const branchItems = () => [
+  { head: `<span class=nm>${esc(S.branch || 'detached')}</span><span class=dr>${esc(S.upstream ? '→ ' + S.upstream : 'not on the remote yet')}</span>` },
+  ['switch branch…', () => pick('branch'), A('B')],
+  ['new branch…', () => pick('branch')],
+  S.branch && ['copy branch name', () => copy(S.branch)],
+  '-', ...syncItems(),
+  '-',
+  S.web && S.branch && ['create pull request', () => window.open(prWeb())],
+  S.dirty.length && ['stash changes', () => sync('stash')],
+  S.stash && ['restore stashed changes', () => sync('unstash')],
+];
+const baseItems = () => [
+  { head: `<span class=nm>comparing against ${esc(S.base)}</span>` },
+  ['compare against…', () => pick('base')],
+  S.base !== 'HEAD' && ['last commit (HEAD)', () => setBase('HEAD')],
+  S.upstream && S.base !== S.upstream && [S.upstream, () => setBase(S.upstream)],
+  S.base !== 'HEAD~1' && ['the commit before (HEAD~1)', () => setBase('HEAD~1')],
+];
+const viewItems = () => [
+  ...['edit', 'diff', 'split'].map((v, i) => [(S.view === v ? '• ' : '  ') + v, () => setView(v), A(i + 1)]),
+  '-', [document.body.classList.contains('nosb') ? 'show sidebar' : 'hide sidebar', toggleSidebar, K('B')],
+  ['theme…', () => pick('theme')],
+  ['all commands…', () => { pick('find'); q.value = '> '; loadPick(); }, K(SK + 'P')],
+  ['keyboard shortcuts', () => { pick('find'); q.value = '>?'; loadPick(); }, K('/')],
+];
+const changeNav = () => E.blocks.length ? [['next change', () => jump(1), A('↓')], ['previous change', () => jump(-1), A('↑')]] : [];
+function editorItems(e) {
+  const b = cur; if (!b || b.binary || b.gone) return b ? fileItems(S.path) : viewItems();
+  const top = ed.getBoundingClientRect().top;
+  const line = e.button === 2 ? Math.max(0, Math.min(E.n - 1, Math.floor((e.clientY - top + ed.scrollTop) / LH))) : lineAt() - 1;
+  const inText = e.target === ta, sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+  const word = inText ? tokenAt() : '', one = word.trim() && !word.includes('\n') ? word.trim() : '', near = one ? fileNear(one) : '';
+  const k = E.blocks.findIndex(B => line >= B.b0 && line < Math.max(B.b1, B.b0 + 1)), B = E.blocks[k];
+  const edit = cmd => () => {
+    ta.focus();
+    const v = ta.value, s = ta.selectionStart, whole = s === ta.selectionEnd, z = v.indexOf('\n', s);
+    if (whole) ta.setSelectionRange(v.lastIndexOf('\n', s - 1) + 1, z < 0 ? v.length : z + 1); // nothing selected: the whole line
+    document.execCommand(cmd);
+    if (whole && cmd === 'copy') ta.setSelectionRange(s, s);
+  };
+  const paste = () => navigator.clipboard.readText().then(t => { ta.focus(); document.execCommand('insertText', false, t.replace(/\r\n/g, '\n')); }, () => flash(`the browser blocked pasting — use ${K('V')}`, true));
+  return [
+    { head: `<span class=nm>${esc(S.path.slice(S.path.lastIndexOf('/') + 1))}</span><span class=dr>line ${line + 1}${sel ? ` · ${sel.length} selected` : ''}</span>` },
+    near && [`open ${short(near.slice(near.lastIndexOf('/') + 1), 28)}`, () => open(near)],
+    [sel ? 'cut' : 'cut line', edit('cut'), K('X')], [sel ? 'copy' : 'copy line', edit('copy'), K('C')],
+    ['paste', paste, K('V')], ['select all', () => { ta.focus(); ta.select(); }, K('A')],
+    '-',
+    one && one.length <= 80 && [`find “${short(one)}” in this file`, () => { pick('find'); q.value = '/' + one; loadPick(); }, K('F')],
+    one && one.length <= 80 && [`search “${short(one)}” in all files`, () => { pick('find'); q.value = one; loadPick(); }],
+    ['go to line…', () => { pick('find'); q.value = ':'; loadPick(); }, K('G')],
+    '-',
+    B && [B.b0 === B.b1 ? 'restore the lines deleted here' : B.a0 === B.a1 ? 'remove these added lines' : 'revert this change', () => revert(k)],
+    B && B.a1 > B.a0 && ['copy the old version of this change', () => copy(b.hl.slice(B.a0, B.a1).join('\n'), `${B.a1 - B.a0} old ${B.a1 - B.a0 > 1 ? 'lines' : 'line'}`)],
+    ...changeNav(),
+    '-',
+    isDirty(b) && ['save', save, K('S')],
+    isDirty(b) && { label: 'revert unsaved edits', danger: true, run: revertEdits },
+    '-',
+    ['copy path and line', () => copy(`${S.path}:${line + 1}`)],
+    ['open in VS Code at this line', () => openWith('code', S.path, line + 1)],
+    S.web && S.status[S.path] !== '?' && [`open this line on ${host()}`, () => window.open(fileWeb(S.path, line + 1))],
+  ];
+}
+function diffItems(e) {
+  const b = cur, r = e.target.closest('.r'); if (!b) return viewItems();
+  const sel = String(getSelection()), gaps = E.segs.some(g => g.t === 3);
+  const showAll = gaps && ['show all unchanged lines', () => { for (const g of E.segs) if (g.t === 3) E.expanded.add(g.a); layoutDiff(); }];
+  if (!r) return [...changeNav(), showAll, '-', ...fileItems(S.path).slice(1)];
+  if (r.dataset.g) return [['show these lines', () => { E.expanded.add(+r.dataset.g); layoutDiff(); }], showAll, '-', ...changeNav()];
+  const l = +r.dataset.l, del = r.classList.contains('d'), add = r.classList.contains('a'), text = r.querySelector('.x').textContent;
+  const k = del ? E.blocks.findIndex(B => B.b0 === l && B.a1 > B.a0) : add ? E.blocks.findIndex(B => l >= B.b0 && l < B.b1) : -1, B = E.blocks[k];
+  const n = (c, w) => `${c} ${w} ${c > 1 ? 'lines' : 'line'}`;
+  return [
+    { head: `<span class=nm>${del ? 'removed line' : add ? 'added line' : 'line ' + (l + 1)}</span><span class=dr>${B ? `change ${k + 1} of ${E.blocks.length}` : ''}</span>` },
+    sel.trim() && ['copy selection', () => copy(sel, 'selection')],
+    ['copy line', () => copy(text, 'line')],
+    B && B.a1 > B.a0 && [`copy ${n(B.a1 - B.a0, 'old')}`, () => copy(b.hl.slice(B.a0, B.a1).join('\n'), n(B.a1 - B.a0, 'old'))],
+    B && B.b1 > B.b0 && [`copy ${n(B.b1 - B.b0, 'new')}`, () => copy(E.lines.slice(B.b0, B.b1).join('\n'), n(B.b1 - B.b0, 'new'))],
+    '-',
+    B && [b.gone ? 'restore this file' : B.b0 === B.b1 ? 'restore these deleted lines' : B.a0 === B.a1 ? 'remove these added lines' : 'revert this change', () => revert(k)],
+    !b.gone && [`go to line ${l + 1} in the editor`, () => goto(l)],
+    sel.trim() && !sel.includes('\n') && sel.length <= 80 && [`search “${short(sel.trim())}” in all files`, () => { pick('find'); q.value = sel.trim(); loadPick(); }],
+    '-', ...changeNav(), showAll,
+    '-',
+    !b.gone && ['copy path and line', () => copy(`${S.path}:${l + 1}`)],
+    !b.gone && S.web && S.status[S.path] !== '?' && [`open this line on ${host()}`, () => window.open(fileWeb(S.path, l + 1))],
+  ];
+}
+addEventListener('contextmenu', e => {
+  const t = e.target, at = sel => t.closest?.(sel);
+  if (e.shiftKey || t === $('cm') || (t === q && S.pick)) return closeMenu(); // text fields and shift keep the browser's menu
+  e.preventDefault();
+  if (at('#ctx') || at('#pal') || S.stale) return;
+  let items, mark = null, row;
+  if (!S.root) items = repoItems();
+  else if ((row = at('#list [data-i]'))) { const p = L[row.dataset.i]; mark = row; items = p.endsWith('/') ? folderItems(p.slice(0, -1)) : fileItems(p, true); }
+  else if ((mark = at('#repo'))) items = repoItems();
+  else if ((mark = at('#sync'))) items = syncItems();
+  else if ((mark = at('#branch'))) items = branchItems();
+  else if (at('#refs')) { mark = $('base'); items = baseItems(); }
+  else if (at('#commit')) items = commitItems();
+  else if (at('#grip')) items = [['reset sidebar width', () => { document.body.style.removeProperty('--sw'); try { delete localStorage.sw; } catch { } }], ['hide sidebar', toggleSidebar, K('B')]];
+  else if (at('aside')) items = sideItems();
+  else if (at('#ed')) items = editorItems(e);
+  else if (at('#df')) items = diffItems(e);
+  else if (at('#find') && cur) items = fileItems(S.path);
+  else if (at('header')) items = viewItems();
+  else items = [['go to file…', () => pick('find'), K('P')], ['new file…', () => newFile(''), A('N')], ['open repository…', () => pick('repo'), K('O')], '-', ...viewItems().slice(4)];
+  // From the keyboard there is no pointer: open by the caret or the element instead.
+  let x = e.clientX, y = e.clientY;
+  if (e.button !== 2 && !x && !y) { const r = (mark || t).getBoundingClientRect(); x = r.left + 24; y = t === ta ? ed.getBoundingClientRect().top + lineAt() * LH - ed.scrollTop : r.bottom; }
+  openMenu(items, x, y, mark);
+});
+
 addEventListener('keydown', e => {
   const mod = mac ? e.metaKey : e.ctrlKey;
-  if (mod && e.key === 's') { e.preventDefault(); save(); }
-  else if (mod && (e.key.toLowerCase() === 'p' || e.key === 'k')) { e.preventDefault(); pick('find'); if (e.shiftKey) { q.value = '> '; loadPick(); } }
-  else if (mod && e.key === 'o') { e.preventDefault(); pick('repo'); }
+  const k = e.code, cmd = (code, shift = false) => mod && !e.altKey && k === code && e.shiftKey === shift;
+  const find = v => { e.preventDefault(); pick('find'); q.value = v; loadPick(); };
+  const alt = code => e.altKey && !mod && !e.shiftKey && k === code;
+  if (mod && k === 'KeyS') { e.preventDefault(); e.altKey ? saveAll() : save(); }
+  else if (mod && !e.altKey && (k === 'KeyP' || k === 'KeyK')) find(e.shiftKey ? '> ' : '');
+  else if (cmd('KeyO')) { e.preventDefault(); pick('repo'); }
+  else if (cmd('KeyO', true)) { e.preventDefault(); browse(); }
+  else if (cmd('KeyE')) find('');
+  else if (cmd('KeyG') && cur) find(':');
+  else if (cmd('KeyF') && cur && !cur.binary) { const sel = document.activeElement === ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : ''; find('/' + (sel.includes('\n') ? '' : sel)); }
+  else if (cmd('KeyB')) { e.preventDefault(); toggleSidebar(); }
+  else if (cmd('Enter') && e.target !== $('cm') && e.target !== q) { e.preventDefault(); $('cm').value.trim() && toCommit().length ? commit() : $('cm').focus(); }
+  else if (cmd('Slash')) find('>?');
+  else if (alt('KeyN')) { e.preventDefault(); newFile(); }
+  else if (alt('KeyR') && cur && !cur.gone) { e.preventDefault(); renameFile(); }
+  else if (alt('KeyB')) { e.preventDefault(); pick('branch'); }
+  else if (alt('BracketRight') || alt('BracketLeft')) { e.preventDefault(); stepFile(k === 'BracketRight' ? 1 : -1); }
   else if (e.altKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); setView(['edit', 'diff', 'split'][e.code[5] - 1]); }
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jump(e.key === 'ArrowDown' ? 1 : -1); }
 });

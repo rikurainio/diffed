@@ -38,7 +38,7 @@ function repoOf(p) {
   return repos.get(p);
 }
 
-const V = 5; // bumped with the page, so a stale server can be told apart
+const V = 7; // bumped with the page, so a stale server can be told apart
 const MAX = 4 << 20; // largest file we open as text
 const git = (root, args) => new Promise((res, rej) =>
   execFile('git', ['--no-optional-locks', ...args], { cwd: root, maxBuffer: 1 << 28, encoding: 'buffer' }, (e, out) => e ? rej(e) : res(out)));
@@ -47,13 +47,24 @@ const isCommit = (root, ref) => !ref.startsWith('-') && git(root, ['rev-parse', 
 const isBinary = buf => buf.length > MAX || buf.subarray(0, 8000).includes(0);
 
 // Resolve the ref to diff against. Falls back to HEAD; null when the repo has no commits.
+// Like a pull request, another branch is compared from where this one forked off it (the merge base),
+// so commits that landed on that branch since do not show up as changes here.
 async function resolveBase(root, want) {
-  if (want && want !== 'HEAD' && await isCommit(root, want)) return { base: want, bad: false };
+  if (want && want !== 'HEAD' && await isCommit(root, want)) {
+    const mb = await git(root, ['merge-base', want, 'HEAD']).then(b => b.toString().trim(), () => '');
+    return { base: mb || want, bad: false };
+  }
   return { base: await isCommit(root, 'HEAD') ? 'HEAD' : null, bad: !!want && want !== 'HEAD' };
 }
 
+// The browser address of a remote: git@host:owner/repo.git and friends become https://host/owner/repo.
+function webURL(remote) {
+  const m = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)(?::\d+)?[:/](.+?)(?:\.git)?\/?$/.exec(remote);
+  return m && !remote.startsWith('/') ? `https://${m[1]}/${m[2]}` : '';
+}
+
 async function state(root, want) {
-  const [{ base, bad }, all, untracked, branch, upstream, counts, stash] = await Promise.all([
+  const [{ base, bad }, all, untracked, branch, upstream, counts, stash, web] = await Promise.all([
     resolveBase(root, want),
     git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).then(z),
     git(root, ['ls-files', '-z', '--others', '--exclude-standard']).then(z),
@@ -61,6 +72,7 @@ async function state(root, want) {
     git(root, ['rev-parse', '--abbrev-ref', '@{upstream}']).then(b => b.toString().trim(), () => ''),
     git(root, ['rev-list', '--left-right', '--count', 'HEAD...@{upstream}']).then(b => b.toString().trim().split(/\s+/).map(Number), () => [0, 0]),
     git(root, ['rev-list', '--walk-reflogs', '--count', 'refs/stash']).then(b => +b.toString() || 0, () => 0),
+    git(root, ['remote', 'get-url', 'origin']).then(b => webURL(b.toString().trim()), () => ''),
   ]);
   const status = {};
   if (base) {
@@ -77,7 +89,7 @@ async function state(root, want) {
     for (const f of untracked) dirty[f] = '?';
   }
   const files = [...new Set(all)].filter(f => status[f] !== 'D').sort();
-  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty) };
+  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty), web };
 }
 
 // Map a repo-relative path to an absolute one, refusing anything outside the repo or inside .git.
@@ -148,10 +160,11 @@ async function refs(root) {
 }
 
 // Text search across tracked and untracked files (ignored files stay out), case-insensitive, literal.
-async function grep(root, query) {
+async function grep(root, query, dir) {
   if (!query || query.length < 2) return { hits: [] };
-  const out = await new Promise(res => execFile('git', ['--no-optional-locks', 'grep', '-n', '-z', '-I', '-i', '-F', '--untracked', '--max-count', '20', '-e', query, '--'],
-    { cwd: root, maxBuffer: 1 << 26, timeout: 8000 }, (e, o) => res(o || '')));
+  if (dir && !await locate(root, dir)) return { hits: [] };
+  const out = await new Promise(res => execFile('git', ['--no-optional-locks', 'grep', '-n', '-z', '-I', '-i', '-F', '--untracked', '--max-count', '20', '-e', query, '--', ...(dir ? [dir] : [])],
+    { cwd: root, maxBuffer: 1 << 26, timeout: 8000, env: { ...process.env, GIT_LITERAL_PATHSPECS: '1' } }, (e, o) => res(o || '')));
   const hits = [], low = query.toLowerCase();
   for (const l of out.split('\n')) {
     const [file, line, ...rest] = l.split('\0');
@@ -198,6 +211,20 @@ async function gitOp(root, op, { ref = '', message = '', paths = [] }) {
       return t ? seq(['stash', 'push', '--include-untracked', '-m', 'diffed: before switching to ' + t], ['switch', t]) : fail('unknown branch');
     }
     case 'unstash': return run(['stash', 'pop']);
+    case 'stash': return run(['stash', 'push', '--include-untracked', '-m', 'diffed']);
+    case 'rename': {
+      if (rels.length !== 2) return fail('bad path');
+      const [from, to] = rels.map(r => path.join(root, r));
+      if (await fsp.lstat(to).then(() => true, () => false)) return fail(rels[1] + ' already exists');
+      await fsp.mkdir(path.dirname(to), { recursive: true });
+      // Tracked files move with git so the history follows; anything else is just renamed.
+      if ((await run(['ls-files', '--error-unmatch', '--', rels[0]])).ok) return run(['mv', '--', ...rels]);
+      return fsp.rename(from, to).then(() => ({ ok: true, out: '' }), e => fail(e.message));
+    }
+    case 'remove': {
+      for (const rel of rels) await fsp.rm(path.join(root, rel), { force: true });
+      return rels.length ? { ok: true, out: '' } : fail('nothing to delete');
+    }
     case 'create': return ref.startsWith('-') || !(await run(['check-ref-format', '--branch', ref])).ok ? fail('not a valid branch name') : run(['switch', '-c', ref]);
     case 'commit':
       if (!message.trim()) return fail('write a commit message first');
@@ -224,6 +251,25 @@ function chooseFolder() {
     "const a = Application.currentApplication(); a.includeStandardAdditions = true; a.activate(); a.chooseFolder({ withPrompt: 'Open a repository' }).toString()"]);
   if (process.platform === 'linux') return run('zenity', ['--file-selection', '--directory', '--title=Open a repository']);
   return Promise.resolve(null);
+}
+
+// Hand a repo file or folder to another app. Only ever with fixed programs and paths inside the repo.
+function reveal(root, what, abs, line) {
+  const mac = process.platform === 'darwin';
+  let dir = root;
+  try { if (fs.statSync(abs).isDirectory()) dir = abs; } catch { /* gone: fall back to the repo */ }
+  const [cmd, args] = {
+    folder: [mac ? 'open' : 'xdg-open', [root]],
+    file: mac ? ['open', ['-R', abs]] : ['xdg-open', [path.dirname(abs)]],
+    code: ['code', [root, '-g', abs + (line ? ':' + line : '')]],
+    terminal: mac ? ['open', ['-a', 'Terminal', dir]] : ['x-terminal-emulator', ['--working-directory=' + dir]],
+  }[what] || [];
+  if (!cmd) return Promise.resolve({ ok: false, out: 'unknown target' });
+  return new Promise(res => {
+    const p = spawn(cmd, args, { stdio: 'ignore', detached: true, cwd: root });
+    p.on('error', e => res({ ok: false, out: e.code === 'ENOENT' ? `${cmd} was not found on this machine` : e.message }));
+    p.on('spawn', () => { p.unref(); res({ ok: true, out: '' }); });
+  });
 }
 
 // Live updates: one recursive watcher per open repo, debounced, fanned out over server-sent events.
@@ -275,13 +321,20 @@ const server = http.createServer(async (req, res) => {
     }
     const root = await repoOf(q.get('r'));
     if (!root) return json(res, 404, { error: 'not a git repository' });
-    if (url.pathname === '/api/grep') return json(res, 200, await grep(root, q.get('q')));
+    if (url.pathname === '/api/grep') return json(res, 200, await grep(root, q.get('q'), q.get('dir')));
     if (url.pathname === '/api/refs') return json(res, 200, await refs(root));
     if (url.pathname === '/api/git') {
       if (req.method !== 'POST' || req.headers['x-diffed'] !== '1') return json(res, 403, { error: 'forbidden' });
       let args = {};
       try { args = JSON.parse((await body(req)).toString() || '{}'); } catch { /* no body */ }
       return json(res, 200, await gitOp(root, q.get('op'), args));
+    }
+    if (url.pathname === '/api/reveal') {
+      if (req.method !== 'POST' || req.headers['x-diffed'] !== '1') return json(res, 403, { error: 'forbidden' });
+      const what = q.get('what'), rel = q.get('path');
+      const abs = rel ? await locate(root, rel) : root;
+      if (!abs) return json(res, 400, { error: 'bad path' });
+      return json(res, 200, await reveal(root, what, abs, +q.get('line') || 0));
     }
     if (url.pathname === '/api/state') return json(res, 200, await state(root, q.get('base')));
     if (url.pathname === '/api/events') {

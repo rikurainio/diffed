@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>diffed — a tiny local git diff viewer and editor</title>
+<meta name="description" content="A tiny local git diff viewer and editor. One Node file, one HTML file, no dependencies, no build.">
+<meta property="og:title" content="diffed">
+<meta property="og:description" content="A tiny local git diff viewer and editor. One Node file, one HTML file, no dependencies, no build.">
+<meta property="og:url" content="https://diffed.boksi.lol">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(oklch(.99 .002 260),oklch(.19 .006 260));
+  --bg1:light-dark(oklch(.965 .004 260),oklch(.16 .006 260));
+  --bg2:light-dark(oklch(.925 .007 260),oklch(.25 .01 260));
+  --bg3:light-dark(oklch(.885 .01 260),oklch(.31 .013 260));
+  --fg:light-dark(oklch(.27 .01 260),oklch(.88 .01 260));
+  --dim:light-dark(oklch(.52 .01 260),oklch(.62 .01 260));
+  --faint:light-dark(oklch(.72 .008 260),oklch(.42 .01 260));
+  --add:light-dark(oklch(.52 .15 150),oklch(.78 .15 150));
+  --del:light-dark(oklch(.56 .2 25),oklch(.72 .16 25));
+  --mod:light-dark(oklch(.6 .14 75),oklch(.8 .13 85));
+  --addbg:light-dark(oklch(.955 .04 150),oklch(.25 .045 150));
+  --delbg:light-dark(oklch(.955 .03 25),oklch(.25 .05 25));
+  --addhi:light-dark(oklch(.88 .09 150),oklch(.37 .09 150));
+  --delhi:light-dark(oklch(.88 .08 25),oklch(.38 .11 25));
+  --tk:light-dark(oklch(.5 .17 300),oklch(.77 .12 300));
+  --ts:light-dark(oklch(.48 .12 150),oklch(.8 .1 150));
+  --tn:light-dark(oklch(.55 .14 55),oklch(.8 .11 65));
+  --tf:light-dark(oklch(.5 .14 250),oklch(.8 .09 240));
+  --acc:light-dark(oklch(.5 .14 250),oklch(.8 .09 240));
+  --brand:#7c3aed;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html{overflow-x:hidden;background:var(--bg);color:var(--fg);font:15px/1.6 var(--mono);-webkit-font-smoothing:antialiased}
+body{background:var(--bg);min-height:100vh}
+::selection{background:light-dark(oklch(.6 .15 255 / .25),oklch(.7 .14 255 / .3))}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+nav{display:flex;align-items:center;gap:20px;height:56px}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
+nav .logo img{width:24px;height:24px}
+nav .sp{flex:1}
+nav a.l{color:var(--dim);text-decoration:none;font-size:13px}
+nav a.l:hover{color:var(--fg)}
+
+.hero{padding:72px 0 40px;text-align:center}
+.hero h1{overflow-wrap:anywhere;font-size:clamp(26px,6vw,52px);line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.hero h1 .a{color:var(--add)}.hero h1 .d{color:var(--del);text-decoration:line-through;text-decoration-thickness:.06em}
+.hero p{margin:20px auto 0;max-width:560px;color:var(--dim);text-wrap:balance}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:8px;background:var(--bg1);border:1px solid var(--bg2);font-size:14px;max-width:100%}
+.cmd code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd code::before{content:"$ ";color:var(--faint)}
+.cmd button{font:inherit;font-size:12px;border:0;border-radius:5px;padding:4px 10px;background:var(--bg2);color:var(--dim);cursor:pointer}
+.cmd button:hover{background:var(--bg3);color:var(--fg)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;background:var(--brand);color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn svg{width:16px;height:16px;fill:currentColor}
+
+/* app mockup */
+.shot{margin:48px auto 0;border-radius:10px;overflow:hidden;border:1px solid var(--bg2);background:var(--bg);box-shadow:0 30px 80px -20px light-dark(oklch(.3 .05 280 / .25),oklch(0 0 0 / .6));font:12px/18px var(--mono);text-align:left}
+.bar{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:var(--bg1);border-bottom:1px solid var(--bg2)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--bg3)}
+.bar span{flex:1;text-align:center;color:var(--faint);font-size:11px}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);height:380px}
+.side{background:var(--bg1);display:flex;flex-direction:column;min-width:0}
+.side .h{display:flex;justify-content:space-between;height:28px;align-items:center;padding:0 8px}
+.side .h b{font-weight:600}.side .h em{font-style:normal;color:var(--acc)}
+.side .r2{height:24px;display:flex;align-items:center;padding:0 8px;color:var(--dim);gap:6px}
+.side .r2 .on{color:var(--fg)}
+.f{display:flex;gap:6px;height:22px;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.f.on{background:var(--bg2)}
+.f .ck{color:var(--add)}
+.f .s{margin-left:auto;font-size:11px}
+.sM{color:var(--mod)}.sA{color:var(--add)}.sD{color:var(--del)}
+.side .grow{flex:1}
+.side .cm{height:28px;display:flex;align-items:center;padding:0 8px;color:var(--faint);border-top:1px solid var(--bg2)}
+.side .cm b{margin-left:auto;color:var(--add);font-weight:400}
+.main{display:flex;flex-direction:column;min-width:0}
+.main .top{display:flex;align-items:center;height:28px;padding:0 6px;gap:6px}
+.main .q{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px;border-radius:5px;background:var(--bg1);color:var(--faint);display:flex;align-items:center;padding:0 8px}
+.main .vw{color:var(--dim)}.main .vw b{color:var(--fg);font-weight:400}
+.main .path{height:24px;display:flex;align-items:center;padding:0 10px;color:var(--dim);gap:10px}
+.path .st b{color:var(--add);font-weight:400}.path .st i{color:var(--del);font-style:normal}
+.diff{flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--bg2)}
+.pane{overflow:hidden}
+.pane+.pane{border-left:1px solid var(--bg2)}
+.ln{display:block;white-space:pre;padding-right:8px;min-height:18px}
+.ln u{display:inline-block;width:34px;text-align:right;padding-right:10px;color:var(--faint);text-decoration:none}
+.ln.a{background:var(--addbg)}.ln.d{background:var(--delbg)}
+.ln.a u{color:var(--add)}.ln.d u{color:var(--del)}
+.ln.x{color:var(--faint);background:var(--bg1)}
+.ln mark{background:var(--addhi);color:inherit;border-radius:2px}
+.ln.d mark{background:var(--delhi)}
+.k{color:var(--tk)}.s{color:var(--ts)}.n{color:var(--tn)}.fn{color:var(--tf)}.c{color:var(--faint)}
+
+section{padding:72px 0}
+section h2{font-size:22px;font-weight:600;margin-bottom:8px}
+section .sub{color:var(--dim);margin-bottom:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{padding:20px;border-radius:10px;background:var(--bg1);border:1px solid var(--bg2)}
+.card h3{font-size:15px;font-weight:600;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.card h3 span{color:var(--acc)}
+.card p{color:var(--dim);font-size:13.5px}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border-radius:4px;background:var(--bg2);border:1px solid var(--bg3);white-space:nowrap}
+
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 32px}
+.keys div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--bg2);font-size:13.5px}
+.keys span{color:var(--dim);text-align:right}
+
+.themes{display:flex;flex-wrap:wrap;gap:8px}
+.themes span{padding:4px 12px;border-radius:99px;font-size:13px;border:1px solid var(--bg2)}
+
+.steps{display:grid;gap:16px;max-width:720px}
+.steps pre{background:var(--bg1);border:1px solid var(--bg2);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono)}
+.steps pre .c{color:var(--faint)}
+.steps p{color:var(--dim);font-size:14px}
+
+footer{padding:40px 0 56px;border-top:1px solid var(--bg2);color:var(--faint);font-size:13px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+footer a{color:var(--dim)}
+
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
+  .side{display:none}
+  .diff{grid-template-columns:minmax(0,1fr);height:300px}
+  .pane:first-child{display:none}
+  .pane+.pane{border:0}
+  .hero{padding-top:40px}
+  section{padding:48px 0}
+  nav a.l.hide{display:none}
+}
+</style>
+
+<nav class="wrap">
+  <a class="logo" href="/"><img src="/icon.svg" alt="">diffed</a>
+  <span class="sp"></span>
+  <a class="l hide" href="#features">features</a>
+  <a class="l hide" href="#keys">keys</a>
+  <a class="l" href="#install">install</a>
+  <a class="l" href="https://github.com/rikurainio/diffed">github</a>
+</nav>
+
+<main>
+<div class="hero wrap">
+  <h1>Your diff, <span class="d">in a heavy IDE</span><br><span class="a">in a browser tab</span>.</h1>
+  <p>A tiny local git diff viewer and editor. One Node file, one HTML file. No dependencies, no build, no account.</p>
+  <div class="cta">
+    <div class="cmd"><code id="npx">npx github:rikurainio/diffed</code><button data-copy="npx">copy</button></div>
+    <a class="btn" href="https://github.com/rikurainio/diffed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>source on github</a>
+  </div>
+
+  <div class="shot" aria-label="diffed showing a side-by-side diff">
+    <div class="bar"><i></i><i></i><i></i><span>localhost:4455</span></div>
+    <div class="app">
+      <div class="side">
+        <div class="h"><b>diffed</b><em>↓0 ↑2</em></div>
+        <div class="r2"><span>feat/themes</span><span style="color:var(--faint)">vs</span><span>main</span></div>
+        <div class="r2"><span class="on">changes</span><span>files</span></div>
+        <div class="f on"><span class="ck">✓</span>index.html<span class="s sM">M</span></div>
+        <div class="f"><span class="ck">✓</span>diffed.mjs<span class="s sM">M</span></div>
+        <div class="f"><span class="ck">✓</span>README.md<span class="s sM">M</span></div>
+        <div class="f"><span class="ck">✓</span>assets/icon.svg<span class="s sA">A</span></div>
+        <div class="f"><span class="ck" style="color:var(--faint)">·</span>old-notes.txt<span class="s sD">D</span></div>
+        <div class="grow"></div>
+        <div class="cm">add theme picker<b>commit ↵</b></div>
+      </div>
+      <div class="main">
+        <div class="top"><div class="q">⌘P search files, text, &gt; commands</div><span class="vw">edit diff <b>split</b></span></div>
+        <div class="path">diffed.mjs <span class="st"><b>+4</b> <i>−2</i></span></div>
+        <div class="diff">
+          <div class="pane">
+<div class="ln"><u>41</u><span class="k">const</span> port = <span class="n">4455</span></div>
+<div class="ln"><u>42</u></div>
+<div class="ln d"><u>43</u><span class="k">function</span> <span class="fn">open</span>(url) {</div>
+<div class="ln d"><u>44</u>  <span class="fn">exec</span>(<span class="s">`open <mark>${url}</mark>`</span>)</div>
+<div class="ln"><u>45</u>}</div>
+<div class="ln x"><u></u>  ⋯ 18 unchanged lines</div>
+<div class="ln"><u>64</u><span class="k">const</span> server = <span class="fn">createServer</span>(handle)</div>
+<div class="ln"><u>65</u>server.<span class="fn">listen</span>(port, <span class="s">'127.0.0.1'</span>)</div>
+<div class="ln"></div><div class="ln"></div>
+          </div>
+          <div class="pane">
+<div class="ln"><u>41</u><span class="k">const</span> port = <span class="n">4455</span></div>
+<div class="ln"><u>42</u></div>
+<div class="ln a"><u>43</u><span class="k">function</span> <span class="fn">open</span>(url<mark>, { quiet }</mark>) {</div>
+<div class="ln a"><u>44</u>  <span class="k">if</span> (quiet) <span class="k">return</span></div>
+<div class="ln a"><u>45</u>  <span class="k">const</span> cmd = <span class="fn">opener</span>(process.platform)</div>
+<div class="ln a"><u>46</u>  <span class="fn">spawn</span>(cmd, [<mark>url</mark>], { detached: <span class="n">true</span> })</div>
+<div class="ln"><u>47</u>}</div>
+<div class="ln x"><u></u>  ⋯ 18 unchanged lines</div>
+<div class="ln"><u>66</u><span class="k">const</span> server = <span class="fn">createServer</span>(handle)</div>
+<div class="ln"><u>67</u>server.<span class="fn">listen</span>(port, <span class="s">'127.0.0.1'</span>)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="features" class="wrap">
+  <h2>Everything between <code>git status</code> and <code>git push</code></h2>
+  <p class="sub">Run it in any repo. It opens a tab on localhost and stays out of your way.</p>
+  <div class="grid">
+    <div class="card"><h3><span>⇆</span>edit, diff, split</h3><p>Edit a file, read its diff, or both side by side. The diff updates as you type. Revert a single change with ↺ and undo it with <kbd>⌘Z</kbd>.</p></div>
+    <div class="card"><h3><span>⌘P</span>one search bar</h3><p>File names, folders and text inside files. Start with <kbd>&gt;</kbd> for ~60 commands, <kbd>:</kbd> for a line, <kbd>/</kbd> to find in the file.</p></div>
+    <div class="card"><h3><span>✓</span>commit from the sidebar</h3><p>Every changed file is included unless you untick it. Write a message, press ↵. Unsaved edits are saved first.</p></div>
+    <div class="card"><h3><span>⑂</span>branches and bases</h3><p>Switch or create branches, compare against any branch, tag or commit. Blocked by local changes? It offers to stash them.</p></div>
+    <div class="card"><h3><span>↓↑</span>fetch, pull, push</h3><p>Ahead/behind counts kept fresh by a quiet fetch. Pull only fast-forwards. New branches get <em>publish branch</em>.</p></div>
+    <div class="card"><h3><span>☰</span>right-click everything</h3><p>Files, folders, lines and refs each get their own menu. Destructive actions are red and need a second click.</p></div>
+    <div class="card"><h3><span>↻</span>nothing gets lost</h3><p>Files changed on disk reload on their own; unsaved edits are never overwritten. A refresh restores your file, scroll, and drafts.</p></div>
+    <div class="card"><h3><span>◐</span>themes</h3><p>Preview themes live as you move through the list: CRT phosphor and amber with scanlines, synthwave, paper, and familiar palettes.</p></div>
+    <div class="card"><h3><span>⌂</span>local only</h3><p>The server listens on localhost. No telemetry, no accounts, no cloud. Read the whole thing in an afternoon.</p></div>
+  </div>
+</section>
+
+<section id="themes" class="wrap" style="padding-top:0">
+  <div class="themes" id="tl"></div>
+</section>
+
+<section id="keys" class="wrap">
+  <h2>Keyboard first</h2>
+  <p class="sub">Ctrl and Alt on Windows and Linux. <kbd>⌘/</kbd> lists them all in the app.</p>
+  <div class="keys">
+    <div><kbd>⌘P</kbd><span>search files, folders and text</span></div>
+    <div><kbd>⌘⇧P</kbd><span>commands</span></div>
+    <div><kbd>⌘E</kbd><span>recent files</span></div>
+    <div><kbd>⌘F</kbd><span>find in this file</span></div>
+    <div><kbd>⌘G</kbd><span>go to line</span></div>
+    <div><kbd>⌘O</kbd><span>open another repo</span></div>
+    <div><kbd>⌘S</kbd><span>save</span></div>
+    <div><kbd>⌘↵</kbd><span>commit</span></div>
+    <div><kbd>⌥B</kbd><span>switch branch</span></div>
+    <div><kbd>⌥↑ ⌥↓</kbd><span>previous / next change</span></div>
+    <div><kbd>⌥[ ⌥]</kbd><span>previous / next changed file</span></div>
+    <div><kbd>⌥1 ⌥2 ⌥3</kbd><span>edit / diff / split</span></div>
+  </div>
+</section>
+
+<section id="install" class="wrap">
+  <h2>Install</h2>
+  <p class="sub">Needs Node 20 or newer and git. That's it.</p>
+  <div class="steps">
+    <p>Run it once, straight from GitHub:</p>
+    <pre><span class="c">$</span> npx github:rikurainio/diffed</pre>
+    <p>Or keep a copy and put <code>diffed</code> on your path:</p>
+    <pre><span class="c">$</span> git clone https://github.com/rikurainio/diffed
+<span class="c">$</span> cd diffed &amp;&amp; npm link
+<span class="c">$</span> diffed ~/code/my-repo   <span class="c"># --port 4455  --no-open</span></pre>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <span>diffed · MIT licensed</span>
+  <span><a href="https://github.com/rikurainio/diffed">github.com/rikurainio/diffed</a></span>
+</footer>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'copied'; }
+  catch { b.textContent = 'select it'; }
+  setTimeout(() => b.textContent = 'copy', 1500);
+});
+const themes = [
+  ['light','#fafafa','#333'],['dark','#24262b','#ddd'],['synthwave','#241b36','#ff7edb'],['phosphor','#0a120a','#33ff66'],
+  ['amber','#140d02','#ffb000'],['paper','#f4ecd8','#5b4636'],['sakura','#fff0f3','#c2185b'],['dracula','#282a36','#bd93f9'],
+  ['nord','#2e3440','#88c0d0'],['gruvbox','#282828','#fabd2f'],['tokyo night','#1a1b26','#7aa2f7'],['catppuccin','#1e1e2e','#cba6f7'],
+  ['rosé pine','#191724','#ebbcba'],['solarized','#002b36','#b58900']];
+const tl = document.getElementById('tl');
+for (const [n, bg, fg] of themes) { const s = document.createElement('span'); s.textContent = n; s.style.background = bg; s.style.color = fg; s.style.borderColor = bg; tl.append(s); }
+</script>
+</html>

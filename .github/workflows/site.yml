@@ -1,0 +1,62 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, deploy/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+env:
+  VPS_DIR: diffed
+  TRAEFIK_DYNAMIC_DIR: proxy/dynamic
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host vps
+            HostName $VPS_HOST
+            Port $VPS_PORT
+            User $VPS_USER
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+          CONFIG
+
+      - name: Deploy to VPS
+        run: |
+          ssh vps "mkdir -p $VPS_DIR/site.new"
+          scp -r site/. "vps:$VPS_DIR/site.new/"
+          scp deploy/docker-compose.yml "vps:$VPS_DIR/docker-compose.yml"
+          scp deploy/nginx.conf "vps:$VPS_DIR/nginx.conf"
+          scp deploy/diffed.traefik.yml "vps:$VPS_DIR/diffed.traefik.yml"
+          ssh vps "set -e; cd $VPS_DIR
+            rm -rf site.old; [ -d site ] && mv site site.old; mv site.new site; rm -rf site.old
+            docker compose up --detach --remove-orphans
+            docker compose restart diffed-site
+            cp diffed.traefik.yml ~/$TRAEFIK_DYNAMIC_DIR/diffed.yml
+            sleep 3
+            [ \"\$(docker compose ps diffed-site --format '{{.State}}')\" = running ] || { docker compose logs --tail 50; exit 1; }"
+          echo "✔ live at https://diffed.boksi.lol"
