@@ -62,42 +62,8 @@ nav a.l:hover{color:var(--fg)}
 .btn:hover{filter:brightness(1.1)}
 .btn svg{width:16px;height:16px;fill:currentColor}
 
-/* app mockup */
-.shot{margin:48px auto 0;border-radius:10px;overflow:hidden;border:1px solid var(--bg2);background:var(--bg);box-shadow:0 30px 80px -20px light-dark(oklch(.3 .05 280 / .25),oklch(0 0 0 / .6));font:12px/18px var(--mono);text-align:left}
-.bar{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:var(--bg1);border-bottom:1px solid var(--bg2)}
-.bar i{width:10px;height:10px;border-radius:50%;background:var(--bg3)}
-.bar span{flex:1;text-align:center;color:var(--faint);font-size:11px}
-.app{display:grid;grid-template-columns:200px minmax(0,1fr);height:380px}
-.side{background:var(--bg1);display:flex;flex-direction:column;min-width:0}
-.side .h{display:flex;justify-content:space-between;height:28px;align-items:center;padding:0 8px}
-.side .h b{font-weight:600}.side .h em{font-style:normal;color:var(--acc)}
-.side .r2{height:24px;display:flex;align-items:center;padding:0 8px;color:var(--dim);gap:6px}
-.side .r2 .on{color:var(--fg)}
-.f{display:flex;gap:6px;height:22px;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
-.f.on{background:var(--bg2)}
-.f .ck{color:var(--add)}
-.f .s{margin-left:auto;font-size:11px}
-.sM{color:var(--mod)}.sA{color:var(--add)}.sD{color:var(--del)}
-.side .grow{flex:1}
-.side .cm{height:28px;display:flex;align-items:center;padding:0 8px;color:var(--faint);border-top:1px solid var(--bg2)}
-.side .cm b{margin-left:auto;color:var(--add);font-weight:400}
-.main{display:flex;flex-direction:column;min-width:0}
-.main .top{display:flex;align-items:center;height:28px;padding:0 6px;gap:6px}
-.main .q{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px;border-radius:5px;background:var(--bg1);color:var(--faint);display:flex;align-items:center;padding:0 8px}
-.main .vw{color:var(--dim)}.main .vw b{color:var(--fg);font-weight:400}
-.main .path{height:24px;display:flex;align-items:center;padding:0 10px;color:var(--dim);gap:10px}
-.path .st b{color:var(--add);font-weight:400}.path .st i{color:var(--del);font-style:normal}
-.diff{flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--bg2)}
-.pane{overflow:hidden}
-.pane+.pane{border-left:1px solid var(--bg2)}
-.ln{display:block;white-space:pre;padding-right:8px;min-height:18px}
-.ln u{display:inline-block;width:34px;text-align:right;padding-right:10px;color:var(--faint);text-decoration:none}
-.ln.a{background:var(--addbg)}.ln.d{background:var(--delbg)}
-.ln.a u{color:var(--add)}.ln.d u{color:var(--del)}
-.ln.x{color:var(--faint);background:var(--bg1)}
-.ln mark{background:var(--addhi);color:inherit;border-radius:2px}
-.ln.d mark{background:var(--delhi)}
-.k{color:var(--tk)}.s{color:var(--ts)}.n{color:var(--tn)}.fn{color:var(--tf)}.c{color:var(--faint)}
+.shot{display:block;margin:40px -12px 0}
+.shot img{display:block;width:100%;height:auto}
 
 section{padding:72px 0}
 section h2{font-size:22px;font-weight:600;margin-bottom:8px}
@@ -125,11 +91,6 @@ footer{padding:40px 0 56px;border-top:1px solid var(--bg2);color:var(--faint);fo
 footer a{color:var(--dim)}
 
 @media (max-width:760px){
-  .app{grid-template-columns:minmax(0,1fr);height:auto}
-  .side{display:none}
-  .diff{grid-template-columns:minmax(0,1fr);height:300px}
-  .pane:first-child{display:none}
-  .pane+.pane{border:0}
   .hero{padding-top:40px}
   section{padding:48px 0}
   nav a.l.hide{display:none}
@@ -154,52 +115,10 @@ footer a{color:var(--dim)}
     <a class="btn" href="https://github.com/rikurainio/diffed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>source on github</a>
   </div>
 
-  <div class="shot" aria-label="diffed showing a side-by-side diff">
-    <div class="bar"><i></i><i></i><i></i><span>localhost:4455</span></div>
-    <div class="app">
-      <div class="side">
-        <div class="h"><b>diffed</b><em>↓0 ↑2</em></div>
-        <div class="r2"><span>feat/themes</span><span style="color:var(--faint)">vs</span><span>main</span></div>
-        <div class="r2"><span class="on">changes</span><span>files</span></div>
-        <div class="f on"><span class="ck">✓</span>index.html<span class="s sM">M</span></div>
-        <div class="f"><span class="ck">✓</span>diffed.mjs<span class="s sM">M</span></div>
-        <div class="f"><span class="ck">✓</span>README.md<span class="s sM">M</span></div>
-        <div class="f"><span class="ck">✓</span>assets/icon.svg<span class="s sA">A</span></div>
-        <div class="f"><span class="ck" style="color:var(--faint)">·</span>old-notes.txt<span class="s sD">D</span></div>
-        <div class="grow"></div>
-        <div class="cm">add theme picker<b>commit ↵</b></div>
-      </div>
-      <div class="main">
-        <div class="top"><div class="q">⌘P search files, text, &gt; commands</div><span class="vw">edit diff <b>split</b></span></div>
-        <div class="path">diffed.mjs <span class="st"><b>+4</b> <i>−2</i></span></div>
-        <div class="diff">
-          <div class="pane">
-<div class="ln"><u>41</u><span class="k">const</span> port = <span class="n">4455</span></div>
-<div class="ln"><u>42</u></div>
-<div class="ln d"><u>43</u><span class="k">function</span> <span class="fn">open</span>(url) {</div>
-<div class="ln d"><u>44</u>  <span class="fn">exec</span>(<span class="s">`open <mark>${url}</mark>`</span>)</div>
-<div class="ln"><u>45</u>}</div>
-<div class="ln x"><u></u>  ⋯ 18 unchanged lines</div>
-<div class="ln"><u>64</u><span class="k">const</span> server = <span class="fn">createServer</span>(handle)</div>
-<div class="ln"><u>65</u>server.<span class="fn">listen</span>(port, <span class="s">'127.0.0.1'</span>)</div>
-<div class="ln"></div><div class="ln"></div>
-          </div>
-          <div class="pane">
-<div class="ln"><u>41</u><span class="k">const</span> port = <span class="n">4455</span></div>
-<div class="ln"><u>42</u></div>
-<div class="ln a"><u>43</u><span class="k">function</span> <span class="fn">open</span>(url<mark>, { quiet }</mark>) {</div>
-<div class="ln a"><u>44</u>  <span class="k">if</span> (quiet) <span class="k">return</span></div>
-<div class="ln a"><u>45</u>  <span class="k">const</span> cmd = <span class="fn">opener</span>(process.platform)</div>
-<div class="ln a"><u>46</u>  <span class="fn">spawn</span>(cmd, [<mark>url</mark>], { detached: <span class="n">true</span> })</div>
-<div class="ln"><u>47</u>}</div>
-<div class="ln x"><u></u>  ⋯ 18 unchanged lines</div>
-<div class="ln"><u>66</u><span class="k">const</span> server = <span class="fn">createServer</span>(handle)</div>
-<div class="ln"><u>67</u>server.<span class="fn">listen</span>(port, <span class="s">'127.0.0.1'</span>)</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <picture class="shot">
+    <source media="(prefers-color-scheme: dark)" srcset="/shots/hero-dark.png">
+    <img src="/shots/hero-light.png" width="1304" height="644" alt="diffed showing a side-by-side diff with the changes list and commit box">
+  </picture>
 </div>
 
 <section id="features" class="wrap">

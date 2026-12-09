@@ -6,12 +6,22 @@ A tiny local git diff viewer and editor. One Node file, one HTML file, no depend
 
 **[diffed.boksi.lol](https://diffed.boksi.lol)**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/hero-dark.png">
+  <img src="assets/screenshots/hero-light.png" alt="diffed showing a side-by-side diff with the changes list and commit box">
+</picture>
+
 ```sh
 npx github:rikurainio/diffed            # try it without installing
 node diffed.mjs [path-to-repo] [--port 4455] [--no-open]
 ```
 
 Or `npm link` once and run `diffed` anywhere. Started outside a repository, it opens on the repo picker.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/search-dark.png">
+  <img src="assets/screenshots/search-light.png" alt="the search bar finding a symbol across files">
+</picture>
 
 - **search bar** (top, ⌘P) — one box for everything: file names, folders, and text inside files. ↑ ↓ to move, ↵ to choose, Esc to close. What you start with changes what it searches:
   - `>` — commands (also ⌘⇧P). Around 60 of them, found by any word: `> folder` finds *open folder…*, *reveal file in Finder*, *open repository folder in Finder*. They cover new / rename / duplicate / delete file, copy path, open in VS Code / Finder / Terminal, open on GitHub, create pull request, stash, discard all, compare against, toggle sidebar, and more. Clear matches also show up without the `>`.
@@ -37,6 +47,9 @@ Or `npm link` once and run `diffed` anywhere. Started outside a repository, it o
 - **commit** (bottom of the sidebar) — write a message and press ↵. Every changed file is included unless you untick it (✓) in the changes list; unsaved edits to those files are saved first.
 - **↺** on a file in the changes list discards all of that file's changes, after a second click to confirm.
 - **themes** — run the *theme* command (⌘⇧P, then `theme`) and move through the list to preview each one live: light, dark and system, originals like synthwave, phosphor and amber CRT (scanlines and glow), paper and sakura, plus ports of popular palettes (dracula, nord, gruvbox, tokyo night, catppuccin, rosé pine, solarized). ↵ keeps it, Esc puts the old one back.
+
+  <img src="assets/screenshots/themes.png" alt="synthwave, phosphor, paper and nord themes">
+
 - Files changed on disk or by git reload on their own; unsaved edits are never overwritten.
 - A refresh brings everything back: open file, scroll position, compare target, folders, commit message, and edits you had not saved yet.
 
