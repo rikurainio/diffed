@@ -1,0 +1,79 @@
+# diffed
+
+> A tiny local git diff viewer and editor that runs in a browser tab. One Node file (diffed.mjs), one HTML file, no dependencies, no build, no account. It also includes an MCP server (`diffed mcp`), so an AI agent can see what the user has open in diffed and open files in the user's tab to show them things.
+
+- Source: https://github.com/rikurainio/diffed (MIT)
+- Site: https://diffed.boksi.lol
+- Requires: Node 20 or newer, git
+- Server listens on localhost only. No telemetry, no accounts, no network calls except git fetch/pull/push.
+
+## Run
+
+```sh
+npx github:rikurainio/diffed                 # run once, in a git repository
+npx github:rikurainio/diffed path/to/repo    # or point it at one
+```
+
+Or install permanently:
+
+```sh
+git clone https://github.com/rikurainio/diffed
+cd diffed && npm link
+diffed [path] [--port 4455] [--no-open]
+```
+
+- Default port 4455. `--no-open` skips opening the browser.
+- Started outside a repository, it opens on a repo picker.
+
+## MCP server (for AI agents)
+
+`diffed mcp [path]` is an MCP server on stdin/stdout. It talks to the diffed the user has open, and starts one when none is running. Start it inside the repository, or pass the path.
+
+Claude Code, from inside a repo:
+
+```sh
+claude mcp add diffed -- npx -y github:rikurainio/diffed mcp
+```
+
+Any other MCP client: command `npx`, args `["-y", "github:rikurainio/diffed", "mcp"]`, working directory the repository. After `npm link`, the command is just `diffed mcp`.
+
+Tools:
+
+- `view` `{repo?}`: what the user is looking at right now: repository, open file, cursor line, selected text, view mode, compare target, and whether the file has unsaved edits. Use it when the user says "this", "here" or "what does this do?".
+- `show` `{path, line?, end_line?, view?, base?, message?, repo?}`: opens a file in the user's tab, scrolls to a line or selects a range, sets the view (`edit` / `diff` / `split`) and the compare target, and shows `message` as a short note at the top. Use it to point at the code you mean, or at what you just changed.
+- `changes` `{base?, patch?, paths?, repo?}`: the changed files the user sees, against their tab's compare target (or `base`), with the branch and its ahead/behind counts. `patch: true` adds the unified diff, limited to `paths` if given.
+
+`repo` is a path inside the repository. For `show` and `changes` it defaults to the one `diffed mcp` was started in; for `view` it defaults to whichever diffed tab the user used last. `base` is a branch, tag or commit; `HEAD` means uncommitted changes.
+
+## Features
+
+- Edit, diff, split: edit a file, read its diff, or both side by side. The diff updates while typing. Revert a single change with ↺ (undo with ⌘Z).
+- One search bar (⌘P): file names, folders and text in files. Prefix `>` for ~60 commands, `:` for a line number, `/` to find in the current file.
+- Commit from the sidebar: every changed file is included unless unticked. Unsaved edits are saved first.
+- Branches and bases: switch or create branches; compare against any branch, tag or commit. Offers to stash when local changes block a switch. Branches can be starred.
+- Fetch, pull, push: ahead/behind counts refreshed by a background fetch every five minutes. Pull only fast-forwards. New branches get "publish branch".
+- Right-click menus on files, folders, editor lines, diff lines and refs. Destructive actions need a second click.
+- Files changed on disk reload automatically; unsaved edits are never overwritten. A page refresh restores the open file, scroll, compare target and unsaved drafts.
+- Themes, previewed live: light, dark, system, synthwave, phosphor, amber, paper, sakura, dracula, nord, gruvbox, tokyo night, catppuccin, rosé pine, solarized.
+
+## Keyboard
+
+On Windows and Linux use Ctrl for ⌘ and Alt for ⌥.
+
+| key | action |
+| --- | --- |
+| ⌘P / ⌘K | search files, folders and text |
+| ⌘⇧P | commands |
+| ⌘E | recent files |
+| ⌘F | find in this file |
+| ⌘G | go to line |
+| ⌘O | open another repo |
+| ⌘S / ⌘⌥S | save / save all |
+| ⌘↵ | commit |
+| ⌘B | toggle sidebar |
+| ⌘/ | list all shortcuts |
+| ⌥B | switch branch |
+| ⌥S | star or unstar a branch |
+| ⌥↑ / ⌥↓ | previous / next change |
+| ⌥[ / ⌥] | previous / next changed file |
+| ⌥1 ⌥2 ⌥3 | edit / diff / split |

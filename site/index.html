@@ -9,6 +9,7 @@
 <meta property="og:url" content="https://diffed.boksi.lol">
 <meta name="theme-color" content="#7c3aed">
 <link rel="icon" href="/icon.svg">
+<link rel="alternate" type="text/markdown" title="diffed for LLMs" href="/llms.txt">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -91,11 +92,17 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border-radius:4px;background:va
 footer{padding:40px 0 56px;border-top:1px solid var(--bg2);color:var(--faint);font-size:13px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 footer a{color:var(--dim)}
 
-.mode{display:inline-flex;padding:3px;margin-bottom:28px;border-radius:8px;background:var(--bg1);border:1px solid var(--bg2)}
-.mode button{font:inherit;font-size:13px;border:0;border-radius:5px;padding:5px 14px;background:none;color:var(--dim);cursor:pointer}
+.mode{display:inline-flex;padding:2px;border-radius:8px;background:var(--bg1);border:1px solid var(--bg2)}
+.mode button{font:inherit;font-size:12px;border:0;border-radius:5px;padding:3px 10px;background:none;color:var(--dim);cursor:pointer}
 .mode button:hover{color:var(--fg)}
 .mode button[aria-pressed=true]{background:var(--bg3);color:var(--fg)}
 body:not([data-for=machines]) [data-only=machines],body[data-for=machines] [data-only=humans]{display:none}
+.md{padding-top:24px;padding-bottom:72px}
+.md .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px;color:var(--dim);font-size:13px}
+.md .bar .sp{flex:1}
+.md .bar button{font:inherit;font-size:12px;border:0;border-radius:5px;padding:4px 10px;background:var(--bg2);color:var(--dim);cursor:pointer}
+.md .bar button:hover{background:var(--bg3);color:var(--fg)}
+.md pre{background:var(--bg1);border:1px solid var(--bg2);border-radius:8px;padding:16px;font:13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .agent{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .agent .card h3 code{color:var(--acc)}
 .agent + .steps{margin-top:28px}
@@ -110,30 +117,23 @@ body:not([data-for=machines]) [data-only=machines],body[data-for=machines] [data
 <nav class="wrap">
   <a class="logo" href="/"><img src="/icon.svg" alt="">diffed</a>
   <span class="sp"></span>
-  <a class="l hide" href="#features">features</a>
-  <a class="l hide" href="#keys">keys</a>
-  <a class="l hide" href="#agents">agents</a>
-  <a class="l" href="#install">install</a>
-  <a class="l" href="https://github.com/rikurainio/diffed">github</a>
-</nav>
-
-<main>
-<div class="hero wrap">
   <div class="mode" role="group" aria-label="Show the page for">
     <button data-mode="humans" aria-pressed="true">for humans</button>
     <button data-mode="machines" aria-pressed="false">for machines</button>
   </div>
-  <div data-only="humans">
-    <h1>Your diff, <span class="d">in a heavy IDE</span><br><span class="a">in a browser tab</span>.</h1>
-    <p>A tiny local git diff viewer and editor. One Node file, one HTML file. No dependencies, no build, no account.</p>
-  </div>
-  <div data-only="machines">
-    <h1>Your agent, <span class="d">describing line 214</span><br><span class="a">pointing at it</span>.</h1>
-    <p><code>diffed mcp</code> lets an AI agent see the file, line and selection you have open, and open files in your tab to show you what it means or what it just changed.</p>
-  </div>
+  <a class="l hide" data-only="humans" href="#features">features</a>
+  <a class="l hide" data-only="humans" href="#keys">keys</a>
+  <a class="l hide" data-only="humans" href="#agents">agents</a>
+  <a class="l hide" data-only="humans" href="#install">install</a>
+  <a class="l" href="https://github.com/rikurainio/diffed">github</a>
+</nav>
+
+<main data-only="humans">
+<div class="hero wrap">
+  <h1>Your diff, <span class="d">in a heavy IDE</span><br><span class="a">in a browser tab</span>.</h1>
+  <p>A tiny local git diff viewer and editor. One Node file, one HTML file. No dependencies, no build, no account.</p>
   <div class="cta">
-    <div class="cmd" data-only="humans"><code id="npx">npx github:rikurainio/diffed</code><button data-copy="npx">copy</button></div>
-    <div class="cmd" data-only="machines"><code id="mcpadd">claude mcp add diffed -- npx -y github:rikurainio/diffed mcp</code><button data-copy="mcpadd">copy</button></div>
+    <div class="cmd"><code id="npx">npx github:rikurainio/diffed</code><button data-copy="npx">copy</button></div>
     <a class="btn" href="https://github.com/rikurainio/diffed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>source on github</a>
   </div>
 
@@ -210,6 +210,11 @@ body:not([data-for=machines]) [data-only=machines],body[data-for=machines] [data
 </section>
 </main>
 
+<main class="md wrap" data-only="machines">
+  <div class="bar"><span>The same page as plain Markdown, also at <a href="/llms.txt">/llms.txt</a>.</span><span class="sp"></span><button data-copy="llms">copy</button></div>
+  <pre id="llms">Loading <a href="/llms.txt">/llms.txt</a>…</pre>
+</main>
+
 <footer class="wrap">
   <span>diffed · MIT licensed</span>
   <span><a href="https://github.com/rikurainio/diffed">github.com/rikurainio/diffed</a></span>
@@ -217,8 +222,11 @@ body:not([data-for=machines]) [data-only=machines],body[data-for=machines] [data
 
 <script>
 const modeBtns = document.querySelectorAll('[data-mode]');
+let llms = null;
 function setMode(m) {
   document.body.dataset.for = m;
+  if (m === 'machines' && !llms) llms = fetch('/llms.txt').then(r => r.ok ? r.text() : Promise.reject())
+    .then(t => document.getElementById('llms').textContent = t, () => { llms = null; });
   modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   try { localStorage.setItem('diffed-for', m); } catch {}
 }
