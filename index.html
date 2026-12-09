@@ -367,7 +367,7 @@ const ed = $('ed'), ta = $('ta'), hl = $('hl'), nums = $('nums'), marks = $('mar
   panes = $('panes'), list = $('list'), q = $('q'), pal = $('pal'), main = document.querySelector('main');
 const mac = navigator.platform.startsWith('Mac');
 const R = new URLSearchParams(location.search).get('r') || '';
-const V = 7;
+const V = 8, TAB = Math.random().toString(36).slice(2);
 const S = { root: '', pick: '', note: '', noteBad: false, upstream: '', ahead: 0, behind: 0, stash: 0, dirty: [], skip: new Set, ask: '', recent: [], dirs: [], retry: '', stale: false, files: [], lower: [], status: {}, tree: null, cd: new Set, branch: '', base: 'HEAD', bad: false, tab: '', view: localStorage.view || 'split', path: '', toggled: new Set, sel: 0 };
 const E = { lines: [''], tok: null, n: 1, len: 0, plain: false, spec: null, blocks: [], segs: [], rows: 0, s: -1, e: -1, ds: -1, de: -1, cost: 0, expanded: new Set, k: -1, dirty: false };
 const bufs = new Map; let cur = null, L = [], sig = '', booted = false;
@@ -610,10 +610,10 @@ const fileWeb = (p = S.path, line = lineAt()) => `${S.web}/${/gitlab/.test(S.web
 const prWeb = () => /gitlab/.test(S.web) ? `${S.web}/-/merge_requests/new?merge_request%5Bsource_branch%5D=${enc(S.branch)}` : `${S.web}/compare/${enc(S.branch)}?expand=1`;
 const lineAt = () => ta.value.slice(0, ta.selectionStart).split('\n').length;
 let flashTimer = 0;
-function flash(text, bad) {
+function flash(text, bad, ms = 1600) {
   pick(); clearTimeout(flashTimer);
   $('path').innerHTML = `<span class=${bad ? 'bad' : 'ok'}>${esc(text)}</span>`;
-  flashTimer = setTimeout(renderPath, 1600);
+  flashTimer = setTimeout(renderPath, ms);
 }
 const copy = (t, what) => navigator.clipboard.writeText(t).then(() => flash('copied ' + (what || t)), () => flash('could not copy', true));
 async function openWith(what, p = '', line = 0) {
@@ -835,7 +835,7 @@ function toggleStar(name) {
   try { localStorage[STARS()] = JSON.stringify([...s]); } catch { /* no storage */ }
   keepStar = name; loadMenu(); // the row moves; the selection follows it
 }
-function setBase(ref) { S.base = ref; pick(); refresh(); }
+function setBase(ref) { S.base = ref; pick(); refresh(); tell(); }
 const post = (op, args = {}) => api(`/api/git?r=${enc(R)}&op=${op}`, { method: 'POST', headers: { 'x-diffed': '1' }, body: JSON.stringify(args) }).catch(() => ({ ok: false, out: 'request failed' }));
 async function gitOp(op, ref = '') {
   S.note = op === 'stashswitch' ? 'stashing…' : op + '…'; S.noteBad = false; loadMenu();
@@ -1020,7 +1020,7 @@ async function open(p) {
   }
   S.recent = [p, ...S.recent.filter(x => x !== p)].slice(0, 30);
   cur = b; E.expanded = new Set; E.k = -1;
-  show(); renderSide();
+  show(); renderSide(); tell();
   ed.scrollTop = b.top; ed.scrollLeft = b.left; df.scrollTop = b.dtop; df.scrollLeft = b.dleft;
   paint(true);
 }
@@ -1203,6 +1203,7 @@ function setView(v) {
   keepScroll();
   S.view = localStorage.view = v;
   if (cur) { show(); paint(true); }
+  tell();
 }
 
 async function write(p, b) {
@@ -1593,6 +1594,46 @@ addEventListener('keydown', e => {
   else if (e.altKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); setView(['edit', 'diff', 'split'][e.code[5] - 1]); }
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jump(e.key === 'ArrowDown' ? 1 : -1); }
 });
+// ---- agents: `diffed mcp` lets an AI agent see what is on screen here and point at things
+let tellTimer = 0;
+function tell() {
+  clearTimeout(tellTimer);
+  tellTimer = setTimeout(() => {
+    if (!S.root) return;
+    const v = { branch: S.branch, base: S.base, view: S.view, path: S.path, focused: document.hasFocus() };
+    if (cur && !cur.binary && !cur.gone) {
+      const a = ta.selectionStart, z = ta.selectionEnd, at = i => ta.value.slice(0, i).split('\n').length;
+      Object.assign(v, { line: at(a), unsaved: isDirty(cur) });
+      let text = a < z ? ta.value.slice(a, z) : '', from = at(a), to = at(z);
+      const ds = getSelection(); // or text selected in the diff pane
+      if (!text && ds.rangeCount && df.contains(ds.anchorNode)) { text = ds.toString(); from = to = v.line; }
+      if (text) v.sel = { from, to, text: text.slice(0, 20000) };
+    }
+    fetch(`/api/view?r=${enc(R)}&id=${TAB}`, { method: 'POST', headers: { 'x-diffed': '1' }, body: JSON.stringify(v) }).catch(() => {});
+  }, 300);
+}
+for (const ev of ['selectionchange', 'focusin']) document.addEventListener(ev, tell);
+addEventListener('focus', tell);
+async function agentShow(m) {
+  if (m.base && m.base !== S.base) { S.base = m.base; await refresh(); }
+  if (m.view) setView(m.view);
+  if (m.path) await open(m.path);
+  if (m.line && cur && !cur.binary && !cur.gone) {
+    const l = Math.max(0, m.line - 1), end = Math.max(l, (m.end || m.line) - 1);
+    if (S.view === 'diff') {
+      const g = E.segs.find(g => g.t !== 1 && g.b <= l && l < g.b + g.n);
+      if (g) df.scrollTop = Math.max(0, (g.row + (g.t === 3 ? 0 : l - g.b) - 4) * LH);
+    } else {
+      let a = 0; for (let i = 0; i < l && i < E.n; i++) a += E.lines[i].length + 1;
+      let z = a; for (let i = l; i <= end && i < E.n; i++) z += E.lines[i].length + 1;
+      ta.focus({ preventScroll: true }); ta.setSelectionRange(a, Math.max(a, z - 1));
+      ed.scrollTop = Math.max(0, l * LH - ed.clientHeight / 3);
+      paint(true);
+    }
+  }
+  if (m.message) flash(m.message, false, 6000);
+  tell();
+}
 addEventListener('hashchange', () => { const p = decodeURIComponent(location.hash.slice(1)); if (p && p !== S.path) open(p); });
 
 // Boot: confirm the repo in the URL, remember it, then follow its changes. Otherwise start on the picker.
@@ -1602,8 +1643,10 @@ addEventListener('hashchange', () => { const p = decodeURIComponent(location.has
   if (j.error) { show(); return pick('repo', R ? 'not a git repo — pick another' : ''); }
   if (j.v !== V) { S.stale = true; return show(); }
   localStorage.repos = JSON.stringify([j.root, ...recents().filter(r => r !== j.root)].slice(0, 12));
-  const es = new EventSource('/api/events?r=' + enc(R));
-  es.onmessage = es.onopen = () => refresh();
+  const es = new EventSource(`/api/events?r=${enc(R)}&id=${TAB}`);
+  es.onmessage = () => refresh();
+  es.onopen = () => { refresh(); tell(); };
+  es.addEventListener('show', e => agentShow(JSON.parse(e.data)));
   // Keep the pull/push counts honest without anyone clicking fetch.
   const autofetch = () => { if (!document.hidden) post('autofetch'); };
   autofetch(); setInterval(autofetch, 300000);

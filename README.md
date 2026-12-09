@@ -75,6 +75,22 @@ Or `npm link` once and run `diffed` anywhere. Started outside a repository, it o
 
 On Windows and Linux use Ctrl in place of ⌘ and Alt in place of ⌥. The server only listens on localhost.
 
+## AI agents (MCP)
+
+`diffed mcp` is an [MCP](https://modelcontextprotocol.io) server, so an AI agent can work in diffed with you. It uses the diffed you have open, and starts one when none is running.
+
+- **view** — what you are looking at: file, cursor line, selected text, edit / diff / split, and what you compare against. Ask “what does this do?” with code selected.
+- **show** — opens a file at a line or range in your tab, in the view and against the base it chooses, with a short note at the top. The agent can point at what it means or what it just changed.
+- **changes** — the changed files you see, against your tab's compare target, optionally with the patch.
+
+Claude Code, from inside a repo:
+
+```sh
+claude mcp add diffed -- npx -y github:rikurainio/diffed mcp
+```
+
+Any other client: run `npx -y github:rikurainio/diffed mcp` (or `diffed mcp` after `npm link`), started in the repository. `diffed mcp path/to/repo` works too.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

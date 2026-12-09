@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
-let port = 4455, launch = true, dir = '.';
+let port = 4455, launch = true, dir = '.', mcpMode = false;
 for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === 'mcp' && !i) { mcpMode = true; continue; }
   if (argv[i] === '--port' || argv[i] === '-p') port = +argv[++i];
   else if (argv[i] === '--no-open') launch = false;
   else if (argv[i] === '--help' || argv[i] === '-h') {
-    console.log('usage: diffed [path] [--port 4455] [--no-open]');
+    console.log('usage: diffed [path] [--port 4455] [--no-open]\n       diffed mcp [path]    MCP server for AI agents, on stdin/stdout');
     process.exit(0);
   } else dir = argv[i];
 }
@@ -38,7 +39,7 @@ function repoOf(p) {
   return repos.get(p);
 }
 
-const V = 7; // bumped with the page, so a stale server can be told apart
+const V = 8; // bumped with the page, so a stale server can be told apart
 const MAX = 4 << 20; // largest file we open as text
 const git = (root, args) => new Promise((res, rej) =>
   execFile('git', ['--no-optional-locks', ...args], { cwd: root, maxBuffer: 1 << 28, encoding: 'buffer' }, (e, out) => e ? rej(e) : res(out)));
@@ -293,6 +294,24 @@ function watch(root, res) {
   return () => { w.clients.delete(res); if (!w.clients.size) { w.fs?.close(); clearTimeout(w.timer); watched.delete(root); } };
 }
 
+// Open browser tabs, so an agent (see `diffed mcp`) can see what the user is looking at and show them things.
+// Each tab reports its view; a message for a repo goes to the tab of that repo used most recently.
+const tabs = new Map(); // id -> { root, res, view }
+const pending = new Map(); // root -> message waiting for a tab that is still opening
+const latest = root => [...tabs.values()].filter(t => !root || t.root === root).sort((a, b) => (b.view?.at || 0) - (a.view?.at || 0))[0];
+const send = (res, m) => res.write(`event: show\ndata: ${JSON.stringify(m)}\n\n`);
+function showInTab(root, m) {
+  const t = latest(root);
+  if (t) { send(t.res, m); return { ok: true, tab: true }; }
+  pending.set(root, { m, at: Date.now() });
+  openBrowser(`http://localhost:${port}/?r=${encodeURIComponent(root)}`);
+  return { ok: true, tab: false };
+}
+function openBrowser(url) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+  spawn(cmd, [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
 const json = (res, code, data) => {
   res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
@@ -312,6 +331,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/icon.svg') {
       res.writeHead(200, { 'content-type': 'image/svg+xml' });
       return res.end(await fsp.readFile(path.join(here, 'assets/icon.svg')));
+    }
+    if (url.pathname === '/api/ping') return json(res, 200, { app: 'diffed', v: V });
+    if (url.pathname === '/api/view' && req.method === 'GET') {
+      const t = latest(await repoOf(q.get('r')) || (q.get('r') ? '-' : ''));
+      return json(res, 200, t ? { root: t.root, ...t.view } : { none: true });
     }
     if (url.pathname === '/api/dirs') return json(res, 200, await dirs(q.get('path')));
     if (url.pathname === '/api/choose') {
@@ -340,7 +364,23 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write('retry: 1000\n\n');
-      return void req.on('close', watch(root, res));
+      const id = q.get('id'), stop = watch(root, res);
+      if (id) tabs.set(id, { root, res, view: tabs.get(id)?.view || null });
+      const p = pending.get(root);
+      if (p) { pending.delete(root); if (Date.now() - p.at < 60000) send(res, p.m); }
+      return void req.on('close', () => { stop(); if (tabs.get(id)?.res === res) tabs.delete(id); });
+    }
+    if (url.pathname === '/api/view' && req.method === 'POST') {
+      if (req.headers['x-diffed'] !== '1') return json(res, 403, { error: 'forbidden' });
+      const t = tabs.get(q.get('id'));
+      if (t && t.root === root) t.view = { ...JSON.parse((await body(req, 1 << 20)).toString()), at: Date.now() };
+      return json(res, 200, { ok: !!t });
+    }
+    if (url.pathname === '/api/show') {
+      if (req.method !== 'POST' || req.headers['x-diffed'] !== '1') return json(res, 403, { error: 'forbidden' });
+      const m = JSON.parse((await body(req, 1 << 20)).toString() || '{}');
+      if (m.path && !await locate(root, m.path)) return json(res, 400, { error: 'bad path' });
+      return json(res, 200, showInTab(root, m));
     }
     if (url.pathname === '/api/file' && req.method === 'GET') {
       const f = await readFile(root, q.get('path'), q.get('base'));
@@ -361,6 +401,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function serve() {
 server.on('error', e => {
   if (e.code === 'EADDRINUSE' && port < 4500) server.listen(++port, '127.0.0.1');
   else { console.error('diffed: ' + e.message); process.exit(1); }
@@ -368,8 +409,129 @@ server.on('error', e => {
 server.on('listening', () => {
   const url = `http://localhost:${port}`;
   console.log(`diffed  ${home || '(no repo)'}\n        ${url}`);
-  if (!launch) return;
-  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
-  spawn(cmd, [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  if (launch) openBrowser(url);
 });
 server.listen(port, '127.0.0.1');
+}
+if (mcpMode) mcp(); else serve();
+
+
+// ---- `diffed mcp`: a Model Context Protocol server on stdin/stdout, so an AI agent can work alongside the user.
+// It talks to the diffed already running on this machine (starting one when needed) to see and steer the open tab.
+function mcp() {
+  const TOOLS = [
+    { name: 'show', description: "Show the user something in diffed, their git diff viewer: open a file, scroll to a line or range, pick the edit / diff / split view, compare against a branch or commit, and leave a short note at the top. Opens diffed in the browser when it isn't open yet. Use it to point the user at code you are talking about or have just changed.",
+      inputSchema: { type: 'object', properties: {
+        path: { type: 'string', description: 'File to open, relative to the repository root.' },
+        line: { type: 'integer', minimum: 1, description: 'Line to show (1-based, in the current version of the file).' },
+        end_line: { type: 'integer', minimum: 1, description: 'Last line of a range to select.' },
+        view: { type: 'string', enum: ['edit', 'diff', 'split'], description: 'edit: the file; diff: only the changes; split: both side by side.' },
+        base: { type: 'string', description: 'Branch, tag or commit to compare against (like a pull request: from where the branch forked off). HEAD shows uncommitted changes.' },
+        message: { type: 'string', description: 'A short note shown to the user for a few seconds, e.g. "here is the bug".' },
+        repo: { type: 'string', description: 'Path inside the repository. Defaults to the one diffed mcp was started in.' },
+      } } },
+    { name: 'view', description: "What the user is looking at in diffed right now: the repository, open file, cursor line, selected text, view mode, the branch or commit they compare against, and whether the file has edits they haven't saved yet. Use it when the user says 'this', 'here' or 'the selected code'.",
+      inputSchema: { type: 'object', properties: { repo: { type: 'string', description: 'Only look at tabs of this repository. Default: whichever tab the user used last.' } } } },
+    { name: 'changes', description: "The changed files the user sees in diffed, compared against the same base as their open tab (or the given one), with the branch and how far it is ahead of or behind its upstream. Set patch to also get the unified diff.",
+      inputSchema: { type: 'object', properties: {
+        base: { type: 'string', description: "Branch, tag or commit to compare against. Default: what the user's tab compares against, else HEAD." },
+        patch: { type: 'boolean', description: 'Include the unified diff of tracked files.' },
+        paths: { type: 'array', items: { type: 'string' }, description: 'Limit the patch to these files.' },
+        repo: { type: 'string', description: 'Path inside the repository. Defaults to the one diffed mcp was started in.' },
+      } } },
+  ];
+
+  let url = null;
+  const call = (u, o = {}) => fetch(url + u, { ...o, headers: { 'x-diffed': '1', ...o.headers }, signal: AbortSignal.timeout(o.timeout || 5000) }).then(r => r.json());
+  async function find() {
+    const ports = Array.from({ length: 46 }, (_, i) => 4455 + i);
+    const ok = await Promise.all(ports.map(p => fetch(`http://localhost:${p}/api/ping`, { signal: AbortSignal.timeout(400) })
+      .then(r => r.json()).then(j => j.app === 'diffed' && j.v === V, () => false)));
+    const i = ok.indexOf(true);
+    return url = i < 0 ? null : `http://localhost:${ports[i]}`;
+  }
+  async function server(start) {
+    if (url && await call('/api/ping').then(() => true, () => false)) return url;
+    if (await find() || !start) return url;
+    spawn(process.execPath, [fileURLToPath(import.meta.url), '--no-open', ...(home ? [home] : [])], { stdio: 'ignore', detached: true, cwd: home || os.homedir() }).unref();
+    for (let i = 0; i < 40 && !url; i++) { await new Promise(r => setTimeout(r, 150)); await find(); }
+    if (!url) throw new Error('could not start diffed');
+    return url;
+  }
+  async function repo(p) {
+    const root = p ? await repoOf(path.resolve(p)) : home;
+    if (!root) throw new Error(p ? `${p} is not inside a git repository` : 'diffed mcp was not started inside a git repository: pass repo');
+    return root;
+  }
+
+  const tools = {
+    async show(a) {
+      const root = await repo(a.repo);
+      if (a.path && !await locate(root, a.path)) throw new Error('path must be inside the repository');
+      await server(true);
+      const m = { path: a.path, line: a.line, end: a.end_line, view: a.view, base: a.base, message: a.message };
+      const j = await call('/api/show?r=' + encodeURIComponent(root), { method: 'POST', body: JSON.stringify(m) });
+      if (j.error) throw new Error(j.error);
+      return j.tab ? `shown in the user's diffed tab (${url})` : `opened diffed in the browser at ${url}; it will show this as soon as it loads`;
+    },
+    async view(a) {
+      const root = a.repo ? await repo(a.repo) : '';
+      if (!await server(false)) return 'diffed is not running, so the user is not looking at anything in it.';
+      const v = await call('/api/view' + (root ? '?r=' + encodeURIComponent(root) : ''));
+      if (v.none) return `no diffed tab is open${root ? ' for ' + root : ''}.`;
+      const out = [`repository: ${v.root}`, `branch: ${v.branch || '(detached)'}, comparing against ${v.base}`, `view: ${v.view}`];
+      if (v.path) out.push(`file: ${v.path}${v.unsaved ? ' (has unsaved edits in diffed, so the file on disk differs)' : ''}`, `cursor: line ${v.line}`);
+      else out.push('no file open');
+      if (v.sel) out.push(`selected (lines ${v.sel.from}-${v.sel.to}):`, '```', v.sel.text, '```');
+      out.push(`last active ${Math.round((Date.now() - v.at) / 1000)}s ago${v.focused ? '' : ', tab not focused'}`);
+      return out.join('\n');
+    },
+    async changes(a) {
+      const root = await repo(a.repo);
+      let want = a.base;
+      if (!want && await server(false)) want = (await call('/api/view?r=' + encodeURIComponent(root)).catch(() => ({}))).base;
+      const s = await state(root, want || 'HEAD'), { base } = await resolveBase(root, want || 'HEAD');
+      const names = { M: 'modified', A: 'added', D: 'deleted', '?': 'untracked', T: 'type changed' };
+      const files = Object.keys(s.status).sort();
+      const out = [`repository: ${root}`, `branch: ${s.branch || '(detached)'}${s.upstream ? `, ${s.ahead} ahead / ${s.behind} behind ${s.upstream}` : ''}`,
+        `compared against: ${want || 'HEAD'}${s.bad ? ' (unknown ref, used HEAD)' : ''}`, '',
+        files.length ? files.map(f => `${names[s.status[f]] || s.status[f]}\t${f}`).join('\n') : 'no changes'];
+      if (a.patch && base && files.length) {
+        const rels = [];
+        for (const p of a.paths || []) if (await locate(root, p)) rels.push(p);
+        const d = (await git(root, ['diff', '--no-color', '--no-ext-diff', base, '--', ...rels])).toString();
+        out.push('', d.length > 200000 ? d.slice(0, 200000) + '\n… (cut off: ask for fewer paths)' : d || '(no changes in tracked files)');
+      }
+      return out.join('\n');
+    },
+  };
+
+  const write = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
+  async function handle(m) {
+    const { id, method, params = {} } = m;
+    if (method === 'initialize') return write({ id, result: {
+      protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'diffed', version: '0.1.0' },
+      instructions: "diffed is the user's local git diff viewer, open in their browser. Use view to see what they are looking at, show to point them at code, changes for what differs from their compare target." } });
+    if (method === 'tools/list') return write({ id, result: { tools: TOOLS } });
+    if (method === 'tools/call') {
+      const f = tools[params.name];
+      if (!f) return write({ id, error: { code: -32602, message: 'unknown tool ' + params.name } });
+      try { return write({ id, result: { content: [{ type: 'text', text: await f(params.arguments || {}) }] } }); }
+      catch (e) { return write({ id, result: { isError: true, content: [{ type: 'text', text: String(e.message || e) }] } }); }
+    }
+    if (method === 'ping') return write({ id, result: {} });
+    if (id != null) write({ id, error: { code: -32601, message: 'method not found: ' + method } });
+  }
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', c => {
+    buf += c;
+    for (let i; (i = buf.indexOf('\n')) >= 0;) {
+      const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!l) continue;
+      let m; try { m = JSON.parse(l); } catch { write({ id: null, error: { code: -32700, message: 'parse error' } }); continue; }
+      handle(m).catch(e => m.id != null && write({ id: m.id, error: { code: -32603, message: String(e.message || e) } }));
+    }
+  });
+  process.stdin.on('end', () => process.exit(0));
+}
