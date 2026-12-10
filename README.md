@@ -36,8 +36,10 @@ Or `npm link` once and run `diffed` anywhere. Started outside a repository, it o
   - the repo, branch, compare target, sync counts and commit button each list their own actions.
   - Anything destructive is red and needs a second click. ↑ ↓ ↵ and Esc work, and typing a letter jumps to a row.
 - **repo name** (top left, ⌘O) — open another repository: **choose folder…** shows the system folder dialog, or pick a recent repo or a sibling folder, or type a path. Each browser tab holds its own repo.
-- **changes / files** — the sidebar lists changed files or the whole tree; type to filter.
+- **changes / files** — the sidebar lists changed files or the whole tree; type to filter. A tiny green and red bar beside each changed file shows how many lines it adds and removes.
 - **edit / diff / split** — edit a file, see its diff, or both side by side. The diff updates as you type.
+  - Every change has a tick beside the scrollbar; click one to jump to it.
+  - As you scroll, the function, class or heading you are inside stays pinned at the top. Click it to go there, even when the diff has folded it away.
 - **↺** on a change reverts just that change (undo with ⌘Z); on a deleted file it restores the file.
 - **branch vs base** (second row) — your current branch and what it is compared against.
   - Click the branch to switch: local and remote branches are listed with their age and how far ahead or behind they are. Type a new name to create a branch. If your changes block the switch, it offers to stash them first, and to restore them later.
@@ -50,7 +52,7 @@ Or `npm link` once and run `diffed` anywhere. Started outside a repository, it o
 
   <img src="assets/screenshots/themes.png" alt="synthwave, phosphor, paper and nord themes">
 
-- Files changed on disk or by git reload on their own; unsaved edits are never overwritten.
+- Files changed on disk or by git reload on their own, and the lines that changed glow softly for a moment; unsaved edits are never overwritten.
 - A refresh brings everything back: open file, scroll position, compare target, folders, commit message, and edits you had not saved yet.
 
 | key | action |

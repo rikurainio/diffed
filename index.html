@@ -118,6 +118,10 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .dr{color:var(--faint);flex:1 1 0}
 .dr+.dc,.dr+.st,.nm+.st,.ex+.st{margin-left:auto}
 .st{flex:none}
+.bar{flex:none;display:flex;gap:1px;width:var(--bw);height:4px;align-self:center;border-radius:2px;overflow:hidden;opacity:.5;transition:opacity .15s}
+.bar b{background:var(--add)}.bar i{background:var(--del)}
+.row:hover .bar,.row.on .bar{opacity:.85}
+.seen .bar{opacity:.25}
 .st kbd{color:var(--faint);margin-left:1ch}
 #ctx{position:fixed;z-index:20;min-width:200px;max-width:min(380px,calc(100vw - 8px));max-height:calc(100vh - 8px);overflow:hidden auto;scrollbar-width:none;padding:4px 0;border-radius:6px;background:var(--bg3)}
 #ctx .row{padding:0 10px;gap:6px}
@@ -184,6 +188,24 @@ header{padding:0 8px;gap:10px}
 .gap{color:var(--faint);padding-left:calc(var(--w)*2ch + 20px + 3ch);cursor:pointer}
 .gap:hover{color:var(--fg)}
 
+/* ---- gentle touches: a glow on lines that just changed, a change map by the scrollbar, the enclosing scope pinned on top */
+.glow{position:absolute;left:0;right:0;z-index:0;pointer-events:none;border-radius:2px;background:color-mix(in oklab,var(--acc) 20%,transparent);animation:glow 1.8s cubic-bezier(.2,.6,.3,1) forwards}
+@keyframes glow{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.ov{position:sticky;top:0;left:0;height:0;z-index:3}
+.map{position:absolute;top:0;right:0;width:8px;height:var(--ph,0);pointer-events:none}
+.map b{position:absolute;right:2px;width:3px;min-height:2px;border-radius:1px;pointer-events:auto;cursor:pointer;opacity:.55;transition:opacity .15s,width .15s,right .15s}
+.map b:hover{opacity:1;width:5px;right:1px}
+.map .a{background:var(--add)}.map .d{background:var(--del)}.map .m{background:var(--mod)}
+.stk{position:absolute;top:0;left:0;right:0}
+.stk:not(:empty){box-shadow:0 1px 0 var(--bg2),0 6px 10px -8px rgb(0 0 0/.35)}
+.sr{display:flex;height:18px;white-space:pre;background:var(--pbg);cursor:pointer;animation:sin .18s ease-out}
+.sr:hover .sx,.sr:hover .x{color:var(--fg)}
+.sn{flex:none;width:calc(var(--w)*1ch + 24px);padding-right:14px;text-align:right;color:var(--faint)}
+.sx,.sr .x{flex:1;min-width:0;overflow:hidden;opacity:.85;cursor:inherit;user-select:none}
+.sc{display:block;transform:translateX(var(--sl,0))}
+@keyframes sin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.glow{display:none}.sr{animation:none}}
+
 /* ---- themes: each sets a palette; diff tints and selection are mixed from it */
 [data-theme=light]{color-scheme:light}
 [data-theme=dark]{color-scheme:dark}
@@ -241,11 +263,11 @@ header{padding:0 8px;gap:10px}
     <button id="save" title="save (⌘S)"><svg class="ic" viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.75 8 9.75l3-3M2.5 11v1A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg></button>
   </header>
   <section id="panes" class="v-none">
-    <div id="ed" class="pane"><div id="edrow">
+    <div id="ed" class="pane"><div class=ov><div class=stk id="edstk"></div><div class=map id="edmap"></div></div><div id="edrow">
       <div id="gut"><pre id="nums"></pre><div id="marks"></div></div>
       <div id="stack"><pre id="hl" inert></pre><textarea id="ta" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
     </div></div>
-    <div id="df" class="pane"><div id="dfin"><div id="dfwin"></div></div><div id="dmsg" class="msg">no changes</div></div>
+    <div id="df" class="pane"><div class=ov><div class=stk id="dfstk"></div><div class=map id="dfmap"></div></div><div id="dfin"><div id="dfwin"></div></div><div id="dmsg" class="msg">no changes</div></div>
     <div id="msg" class="msg"></div>
     <div id="pal" hidden></div>
   </section>
@@ -467,6 +489,13 @@ function nameHTML(p) {
 }
 const statusHTML = p => { const c = S.status[p] || '', b = bufs.get(p); return `<span class="st s${c === '?' ? 'A' : c}">${(b ? isDirty(b) : p in D) ? '● ' : ''}${c === '?' ? 'U' : c}</span>`; };
 
+// How much changed, as a tiny bar: green for lines added, red for lines removed, longer for bigger changes.
+function barHTML(p) {
+  const st = S.stats?.[p]; if (!st || !(st[0] + st[1])) return '';
+  const [a, d] = st, w = Math.round(6 + 16 * Math.min(1, Math.log10(a + d + 1) / 3));
+  return `<span class=bar style="--bw:${w}px" title="+${a} −${d}">${a ? `<b style="flex:${a}"></b>` : ''}${d ? `<i style="flex:${d}"></i>` : ''}</span>`;
+}
+
 function renderSide() {
   const changes = Object.keys(S.status).sort(), dirty = new Set(S.dirty);
   let h = ''; L = [];
@@ -480,7 +509,7 @@ function renderSide() {
       nameHTML(p) + (flat && !tree ? `<span class=dr>${esc(p.slice(0, Math.max(i, 0)))}</span>` : '') +
       (flat ? `<span class="rv${seen ? ' on' : ''}${popSeen === p ? ' pop' : ''}" data-rv title="${seen ? 'reviewed: click to unmark' : 'mark as reviewed'}">${IC.seen}</span>` : '') +
       (mine ? S.ask === p ? `<span class="dc ask" data-dc>discard?</span>` : `<span class=dc data-dc title="discard this file's changes">↺</span>` : '') +
-      statusHTML(p) + '</div>';
+      (flat ? barHTML(p) : '') + statusHTML(p) + '</div>';
   };
   const walk = (n, pre, d) => {
     for (let [name, c] of n.d) {
@@ -701,6 +730,20 @@ function toggleSidebar() {
   onScroll();
 }
 try { if (localStorage.nosb) document.body.classList.add('nosb'); } catch { /* no storage */ }
+// Drag the sidebar's edge to resize it; double-click puts it back. The width is remembered.
+const setSw = w => document.body.style.setProperty('--sw', Math.round(Math.max(160, Math.min(innerWidth * .6, w))) + 'px');
+try { if (localStorage.sw) setSw(+localStorage.sw); } catch { /* no storage */ }
+$('grip').onpointerdown = e => {
+  if (e.button) return;
+  e.preventDefault();
+  const g = $('grip'); g.setPointerCapture(e.pointerId); g.classList.add('on'); document.body.classList.add('resizing');
+  g.onpointermove = e => { setSw(e.clientX); onScroll(); };
+  g.onpointerup = g.onpointercancel = () => {
+    g.onpointermove = g.onpointerup = g.onpointercancel = null; g.classList.remove('on'); document.body.classList.remove('resizing');
+    try { localStorage.sw = parseInt(document.body.style.getPropertyValue('--sw')); } catch { /* no storage */ }
+  };
+};
+$('grip').ondblclick = () => { document.body.style.removeProperty('--sw'); try { delete localStorage.sw; } catch { } onScroll(); };
 function revealFile(p) {
   if (document.body.classList.contains('nosb')) toggleSidebar();
   const i = p.lastIndexOf('/');
@@ -1119,13 +1162,15 @@ async function reload() {
   let changed = j.binary !== b.binary;
   b.binary = j.binary;
   if (j.head !== b.head) { b.head = j.head; b.hl = b.ht = null; changed = true; }
-  if (!isDirty(b) && ((j.text ?? '') !== b.text || (j.text == null) !== b.gone)) { b.text = b.saved = j.text ?? ''; b.gone = j.text == null; b.crlf = j.crlf; changed = true; }
+  let prev = null;
+  if (!isDirty(b) && ((j.text ?? '') !== b.text || (j.text == null) !== b.gone)) { prev = b.gone ? null : b.text; b.text = b.saved = j.text ?? ''; b.gone = j.text == null; b.crlf = j.crlf; changed = true; }
   if (!changed) return;
   const a = ta.selectionStart, z = ta.selectionEnd; keepScroll();
   show();
   if (document.activeElement === ta) ta.setSelectionRange(a, z);
   ed.scrollTop = b.top; ed.scrollLeft = b.left; df.scrollTop = b.dtop;
   paint(true);
+  if (prev != null && !b.gone) glow(diff(prev.split('\n'), E.lines).map(k => [k.b0, k.b1])); // what just changed on disk
 }
 
 function keepScroll() { if (cur) { cur.top = ed.scrollTop; cur.left = ed.scrollLeft; cur.dtop = df.scrollTop; cur.dleft = df.scrollLeft; } }
@@ -1213,7 +1258,7 @@ function layoutDiff() {
   panes.style.setProperty('--rows', E.blocks.length ? E.rows : 0);
   panes.style.setProperty('--dlen', Math.max(E.len, b.hlen));
   panes.style.setProperty('--w', Math.max(3, String(Math.max(E.n, b.hl.length)).length));
-  paintDf(true);
+  paintDf(true); renderMap(); paintStick();
 }
 
 function paintDf(force) {
@@ -1248,7 +1293,7 @@ function paintDf(force) {
   dfwin.style.top = s * LH + 'px';
 }
 
-const paint = force => { paintEd(force); paintDf(force); };
+const paint = force => { paintEd(force); paintDf(force); paintStick(); };
 
 // Replace the editor text through the browser's editing pipeline so undo keeps working.
 function setText(next) {
@@ -1269,6 +1314,7 @@ function revert(k) {
   const b = cur, B = E.blocks[k]; if (!B) return;
   if (b.gone) { b.gone = false; b.text = b.head; b.saved = null; keepScroll(); show(); return paint(true); } // restore a deleted file
   setText([...E.lines.slice(0, B.b0), ...b.hl.slice(B.a0, B.a1), ...E.lines.slice(B.b1)].join('\n'));
+  if (B.a1 > B.a0) glow([[B.b0, B.b0 + B.a1 - B.a0]]);
 }
 
 function goto(line, col = 0, len = 0) {
@@ -1281,10 +1327,15 @@ function goto(line, col = 0, len = 0) {
 
 function jump(d) {
   const n = E.blocks.length; if (!n) return;
-  E.k = E.k < 0 ? (d > 0 ? 0 : n - 1) : (E.k + d + n) % n;
-  const g = E.segs.find(g => g.k === E.k && g.t);
-  if (g) df.scrollTop = Math.max(0, (g.row - 4) * LH);
-  ed.scrollTop = Math.max(0, (E.blocks[E.k].b0 - 4) * LH);
+  jumpTo(E.k < 0 ? (d > 0 ? 0 : n - 1) : (E.k + d + n) % n);
+}
+function jumpTo(k) {
+  const B = E.blocks[k]; if (!B) return;
+  E.k = k;
+  const gs = E.segs.filter(g => g.k === k && g.t);
+  if (gs.length) { df.scrollTop = Math.max(0, (gs[0].row - 4) * LH); glowDf([[gs[0].row, gs.at(-1).row + gs.at(-1).n]]); }
+  ed.scrollTop = Math.max(0, (B.b0 - 4) * LH);
+  glowEd([[B.b0, B.b1]]);
 }
 
 function setView(v) {
@@ -1308,6 +1359,120 @@ async function save() {
   $('save').className = ok ? '' : 'bad';
   if (ok) refresh();
 }
+
+// ---- gentle touches
+const edstk = $('edstk'), dfstk = $('dfstk'), edmap = $('edmap'), dfmap = $('dfmap'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// A soft glow that fades away, on lines that just changed or were just pointed at.
+// glowEd takes ranges of lines [from, to) in the editor (an empty range marks where lines went away); glowDf takes diff rows.
+function glowAt(host, spans) {
+  for (const el of host.querySelectorAll(':scope > .glow')) el.remove();
+  if (calm.matches) return;
+  host.insertAdjacentHTML('beforeend', spans.slice(0, 40).map(([a, z]) =>
+    `<div class=glow style="top:${z > a ? a * LH : a * LH - 1}px;height:${z > a ? (z - a) * LH : 2}px"></div>`).join(''));
+}
+const glowEd = ranges => glowAt($('stack'), ranges);
+const glowDf = rows => glowAt($('dfin'), rows);
+// The diff rows showing new lines [a, z); lines folded into a gap have none.
+function rowsOf(a, z) {
+  const out = [];
+  for (const g of E.segs) if ((g.t === 0 || g.t === 2) && g.b < z && g.b + g.n > a) {
+    const s = Math.max(a, g.b), e = Math.min(z, g.b + g.n);
+    out.push([g.row + s - g.b, g.row + e - g.b]);
+  }
+  return out;
+}
+function glow(ranges) {
+  if (!cur || !ranges.length) return;
+  glowEd(ranges); glowDf(ranges.flatMap(([a, z]) => rowsOf(a, z)));
+}
+document.addEventListener('animationend', e => { if (e.target.classList?.contains('glow')) e.target.remove(); });
+
+// The change map: every change as a tick beside the scrollbar, placed where it sits in the file. Click one to go there.
+function renderMap() {
+  if (!cur) { edmap.innerHTML = dfmap.innerHTML = ''; return; }
+  const fit = el => Math.floor(el.clientHeight / LH);
+  ed.style.setProperty('--ph', ed.clientHeight + 'px'); df.style.setProperty('--ph', df.clientHeight + 'px');
+  const tip = B => `+${B.b1 - B.b0} −${B.a1 - B.a0}`;
+  let n = Math.max(E.n, fit(ed), 1), h = '';
+  E.blocks.slice(0, 2000).forEach((B, k) => {
+    h += `<b class=${B.b1 === B.b0 ? 'd' : B.a1 > B.a0 ? 'm' : 'a'} data-j=${k} title="${tip(B)}" style="top:${B.b0 / n * 100}%;height:${(B.b1 - B.b0) / n * 100}%"></b>`;
+  });
+  edmap.innerHTML = h;
+  n = Math.max(E.rows, fit(df), 1); h = '';
+  if (E.blocks.length) for (const g of E.segs) if ((g.t === 1 || g.t === 2) && g.k < 2000)
+    h += `<b class=${g.t === 1 ? 'd' : 'a'} data-j=${g.k} title="${tip(E.blocks[g.k])}" style="top:${g.row / n * 100}%;height:${g.n / n * 100}%"></b>`;
+  dfmap.innerHTML = h;
+}
+for (const m of [edmap, dfmap]) m.onclick = e => { const j = e.target.dataset.j; if (j) { e.stopPropagation(); jumpTo(+j); } };
+
+// The pinned scope: the function, class or heading the top of the view is inside, kept in sight while you scroll.
+const lead = l => { let n = 0; for (let i = 0; i < l.length; i++) { const c = l.charCodeAt(i); if (c === 32) n++; else if (c === 9) n += 4; else break; } return n; };
+const SCOPE = /^(?:(?:export|default|async|public|private|protected|internal|static|abstract|override|final|pub(?:\([^)]*\))?|unsafe|extern|declare|inline|virtual)\s+)*(?:function\*?|class|def|fn|func|interface|struct|impl|enum|trait|module|namespace|object|record|protocol|extension|describe|context)\b/;
+function isScope(l) {
+  const t = l.trim();
+  if (t.length < 2 || /^[}\])>]|^(?:\/\/|\/\*|\*|#(?![\w[!])|<!--|--)/.test(t)) return false;
+  return SCOPE.test(t) || /(?:[{:(\[]|=>|\bdo|\bthen)\s*$/.test(t) || /^<[A-Za-z]/.test(t);
+}
+function scopeAt(lines, at) {
+  const chain = [];
+  if (E.spec === MD) { // headings, each a level above the one below it
+    let lv = 7, fence = false;
+    for (let i = 0; i < at && i < lines.length; i++) if (/^```/.test(lines[i])) fence = !fence; // headings inside code don't count
+    for (let i = at - 1; i >= 0 && lv > 1; i--) {
+      if (/^```/.test(lines[i])) { fence = !fence; continue; }
+      const m = !fence && /^(#{1,6}) /.exec(lines[i]);
+      if (m && m[1].length < lv) { lv = m[1].length; chain.unshift(i); }
+    }
+    return chain.slice(-2);
+  }
+  let i = at; while (i < lines.length && i < at + 40 && !lines[i].trim()) i++;
+  let w = i < lines.length ? lead(lines[i]) : 0;
+  for (let j = at - 1; j >= 0 && w > 0 && at - j < 4000; j--) {
+    const l = lines[j]; if (!l.trim()) continue;
+    const d = lead(l); if (d >= w) continue;
+    w = d; if (isScope(l)) chain.unshift(j);
+  }
+  return chain.slice(-2);
+}
+// The scope for whatever sits just under the pinned lines themselves, so they never hide their own content.
+const pinned = (lineAtRow, top) => { const c = scopeAt(E.lines, lineAtRow(top)); return c.length ? scopeAt(E.lines, lineAtRow(top + c.length)).filter(i => i < lineAtRow(top + c.length)) : c; };
+const codeOf = i => E.tok ? lineHTML(E.tok[i] || []) : esc(E.lines[i] ?? '');
+function setStick(el, key, html) { if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = html; } }
+// The diff row holding a new line, and the segment at a row.
+function segAt(row) { const s = E.segs; let lo = 0, hi = s.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m].row <= row) lo = m; else hi = m - 1; } return s[lo]; }
+const lineAtRow = row => { const g = segAt(row); return !g ? 0 : g.t === 0 || g.t === 2 ? g.b + Math.min(row - g.row, g.n - 1) : g.b; };
+const segOf = b => E.segs.find(g => (g.t === 0 || g.t === 2 || g.t === 3) && g.b <= b && b < g.b + g.n);
+function paintStick() {
+  const ok = cur && !cur.gone && !cur.binary && E.n > 1;
+  if (ok && ed.clientHeight && ed.scrollTop > 0) {
+    const c = pinned(r => r, Math.floor(ed.scrollTop / LH));
+    edstk.style.setProperty('--sl', -ed.scrollLeft + 'px');
+    setStick(edstk, c.map(i => i + E.lines[i]).join('\n'), c.map(i => `<div class=sr data-b=${i} title="line ${i + 1}"><span class=sn>${i + 1}</span><span class=sx><span class=sc>${codeOf(i)}</span></span></div>`).join(''));
+  } else setStick(edstk, '', '');
+  if (ok && df.clientHeight && df.scrollTop > 0 && E.blocks.length) {
+    const c = pinned(lineAtRow, Math.floor(df.scrollTop / LH));
+    dfstk.style.setProperty('--sl', -df.scrollLeft + 'px');
+    setStick(dfstk, c.map(i => i + E.lines[i]).join('\n'), c.map(i => {
+      const g = segOf(i), a = g && g.t !== 2 ? g.a + i - g.b + 1 : '';
+      return `<div class=sr data-b=${i} title="line ${i + 1}"><span class=g><i>${a}</i><i>${i + 1}</i><u></u></span><span class=x><span class=sc>${codeOf(i)}</span></span></div>`;
+    }).join(''));
+  } else setStick(dfstk, '', '');
+}
+edstk.onclick = e => {
+  const r = e.target.closest('.sr'); if (!r) return;
+  e.stopPropagation(); const i = +r.dataset.b;
+  ed.scrollTop = i * LH; glowEd([[i, i + 1]]);
+};
+dfstk.onclick = e => {
+  const r = e.target.closest('.sr'); if (!r) return;
+  e.stopPropagation(); const i = +r.dataset.b;
+  let g = segOf(i);
+  if (g?.t === 3) { E.expanded.add(g.a); layoutDiff(); g = segOf(i); } // it was folded away: unfold it
+  if (!g) return;
+  const row = g.row + i - g.b;
+  df.scrollTop = row * LH; glowDf([[row, row + 1]]);
+};
 
 // ---- events
 let raf = 0, later = 0;
@@ -1368,7 +1533,7 @@ let sraf = 0;
 const onScroll = () => { persistSoon(); sraf ||= requestAnimationFrame(() => { sraf = 0; paint(false); }); };
 ed.addEventListener('scroll', onScroll, { passive: true });
 df.addEventListener('scroll', onScroll, { passive: true });
-new ResizeObserver(onScroll).observe(panes);
+new ResizeObserver(() => { onScroll(); renderMap(); }).observe(panes);
 
 df.onclick = e => {
   const t = e.target;
@@ -1714,12 +1879,13 @@ async function agentShow(m) {
     if (S.view === 'diff') {
       const g = E.segs.find(g => g.t !== 1 && g.b <= l && l < g.b + g.n);
       if (g) df.scrollTop = Math.max(0, (g.row + (g.t === 3 ? 0 : l - g.b) - 4) * LH);
+      glow([[l, end + 1]]);
     } else {
       let a = 0; for (let i = 0; i < l && i < E.n; i++) a += E.lines[i].length + 1;
       let z = a; for (let i = l; i <= end && i < E.n; i++) z += E.lines[i].length + 1;
       ta.focus({ preventScroll: true }); ta.setSelectionRange(a, Math.max(a, z - 1));
       ed.scrollTop = Math.max(0, l * LH - ed.clientHeight / 3);
-      paint(true);
+      paint(true); glow([[l, end + 1]]);
     }
   }
   if (m.message) flash(m.message, false, 6000);

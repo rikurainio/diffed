@@ -90,6 +90,19 @@ async function state(root, want) {
     for (const f of untracked) dirty[f] = '?';
   }
   const files = [...new Set(all)].filter(f => status[f] !== 'D').sort();
+  // Lines added and removed per changed file, for the little bars in the changes list. Binary files have none.
+  const stats = {};
+  if (base) {
+    const ns = z(await git(root, ['diff', '--numstat', '--no-renames', '-z', base, '--']).catch(() => Buffer.alloc(0)));
+    for (const l of ns) { const m = /^(\d+)\t(\d+)\t(.*)$/s.exec(l); if (m) stats[m[3]] = [+m[1], +m[2]]; }
+  }
+  await Promise.all(untracked.slice(0, 300).map(async f => {
+    const b = await fsp.readFile(path.join(root, f)).catch(() => null);
+    if (!b || isBinary(b)) return;
+    let n = b.length && b[b.length - 1] !== 10 ? 1 : 0;
+    for (let i = b.indexOf(10); i >= 0; i = b.indexOf(10, i + 1)) n++;
+    stats[f] = [n, 0];
+  }));
   // A fingerprint of each changed file's diff (the base commit and the file's content), so the page can
   // forget a file was reviewed once it changes.
   const bsha = base ? await git(root, ['rev-parse', base]).then(b => b.toString().trim(), () => base) : '';
@@ -100,7 +113,7 @@ async function state(root, want) {
     const out = await git(root, ['hash-object', '--', ...chunk]).then(b => b.toString().trim().split('\n'), () => []);
     chunk.forEach((f, j) => { ver[f] = bsha.slice(0, 12) + ':' + (out[j] || '?').slice(0, 12); });
   }
-  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty), web, ver };
+  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty), web, ver, stats };
 }
 
 // Map a repo-relative path to an absolute one, refusing anything outside the repo or inside .git.
