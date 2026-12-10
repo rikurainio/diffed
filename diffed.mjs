@@ -39,7 +39,7 @@ function repoOf(p) {
   return repos.get(p);
 }
 
-const V = 8; // bumped with the page, so a stale server can be told apart
+const V = 9; // bumped with the page, so a stale server can be told apart
 const MAX = 4 << 20; // largest file we open as text
 const git = (root, args) => new Promise((res, rej) =>
   execFile('git', ['--no-optional-locks', ...args], { cwd: root, maxBuffer: 1 << 28, encoding: 'buffer' }, (e, out) => e ? rej(e) : res(out)));
@@ -90,7 +90,17 @@ async function state(root, want) {
     for (const f of untracked) dirty[f] = '?';
   }
   const files = [...new Set(all)].filter(f => status[f] !== 'D').sort();
-  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty), web };
+  // A fingerprint of each changed file's diff (the base commit and the file's content), so the page can
+  // forget a file was reviewed once it changes.
+  const bsha = base ? await git(root, ['rev-parse', base]).then(b => b.toString().trim(), () => base) : '';
+  const ver = {}, here = Object.keys(status).filter(f => status[f] !== 'D');
+  for (const f in status) if (status[f] === 'D') ver[f] = bsha.slice(0, 12) + ':gone';
+  for (let i = 0; i < here.length; i += 500) {
+    const chunk = here.slice(i, i + 500);
+    const out = await git(root, ['hash-object', '--', ...chunk]).then(b => b.toString().trim().split('\n'), () => []);
+    chunk.forEach((f, j) => { ver[f] = bsha.slice(0, 12) + ':' + (out[j] || '?').slice(0, 12); });
+  }
+  return { v: V, root, branch, upstream, ahead: counts[0], behind: counts[1], stash, bad, files, status, dirty: Object.keys(dirty), web, ver };
 }
 
 // Map a repo-relative path to an absolute one, refusing anything outside the repo or inside .git.

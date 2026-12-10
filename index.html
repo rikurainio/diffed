@@ -59,6 +59,11 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 #cb.has:hover{background:var(--bg2)}
 #tabs,#top,#refs,header,#views{display:flex;align-items:center;white-space:nowrap}
 #tabs{overflow:hidden}
+#tabs #lay{margin-left:auto;display:flex;align-items:center;height:24px;padding:0 8px;color:var(--faint)}
+#tabs #lay:hover{color:var(--fg)}
+#tabs #lay.on{color:var(--add)}
+#tabs #lay[hidden]{display:none}
+.cnt{flex:none;margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
 #tabs button{height:24px;padding:0 8px;color:var(--dim);flex:none}
 #tabs .on,#views .on{color:var(--fg)}
 #top button,#refs button{display:flex;align-items:center;gap:6px;height:100%;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
@@ -82,6 +87,20 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .head{color:var(--faint)}
 .ck{flex:none;width:1ch;color:var(--add);cursor:pointer}
 .off .ck,.off .nm{color:var(--faint)}
+.rv{flex:none;display:flex;margin-left:auto;color:var(--faint);opacity:.45;cursor:pointer;transition:opacity .12s,color .12s}
+.rv .ic{width:13px;height:13px}
+.row:hover .rv{opacity:1}
+.rv:hover{color:var(--fg)}
+.rv.on{opacity:1;color:var(--add)}
+.rv.on path:first-child{fill:currentColor;fill-opacity:.25}
+.rv.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.seen .nm,.seen .ex{color:var(--faint);text-decoration:line-through;text-decoration-color:color-mix(in oklch,var(--add),transparent 40%);text-decoration-thickness:1.5px}
+.seen .sq{opacity:.45}
+#rvd{display:flex;align-items:center;gap:4px;height:22px;padding:0 6px;border-radius:5px;color:var(--dim)}
+#rvd:hover{background:var(--bg2);color:var(--fg)}
+#rvd.on{color:var(--add)}
+#rvd.on path:first-child{fill:currentColor;fill-opacity:.25}
+#rvd[hidden]{display:none}
 .dc{flex:none;color:var(--dim);cursor:pointer;opacity:0}
 .row:hover .dc,.dc.ask{opacity:1}
 .dc:hover,.dc.ask{color:var(--del)}
@@ -92,7 +111,7 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .star.on path{fill:currentColor}
 .star.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.4) rotate(-40deg)}60%{transform:scale(1.35) rotate(12deg)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.star.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){.star.pop,.rv.pop{animation:none}}
 .row.ch .nm{color:var(--mod)}
 .nm,.dr{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .nm{flex:0 1 auto}
@@ -207,7 +226,7 @@ header{padding:0 8px;gap:10px}
 <aside>
   <div id="top"><button id="repo" title="open another repository (⌘O)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="8" height="8" rx="2"/><path d="M13.5 6v5.5a2 2 0 0 1-2 2H6"/></svg><span id="rn">open a repository</span></button><button id="sync" title="fetch, pull, push"></button></div>
   <div id="refs"><button id="branch" title="switch branch"><svg class="ic" viewBox="0 0 16 16"><path d="M4 14V5.5M4 10.5c4.5 0 7-1.5 7-5"/><circle cx="4" cy="3.3" r="1.6" fill="currentColor" stroke="none"/><circle cx="11" cy="3.3" r="1.6" fill="currentColor" stroke="none"/></svg><span id="bn"></span></button><span id="vs">vs</span><button id="base" title="what to compare against">HEAD</button></div>
-  <nav id="tabs"><button data-t="changes">changes</button><button data-t="files">files</button></nav>
+  <nav id="tabs"><button data-t="changes">changes</button><button data-t="files">files</button><button id="lay"></button></nav>
   <div id="list"></div>
   <div id="commit"><input id="cm" placeholder="commit message" spellcheck="false" autocomplete="off"><button id="cb" title="commit the ticked changes (↵)"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v3.75M8 10.75v3.75"/></svg><span id="cbn">commit</span></button></div>
 </aside>
@@ -217,6 +236,7 @@ header{padding:0 8px;gap:10px}
     <div id="find"><svg class="ic" viewBox="0 0 16 16"><path d="M2.5 6V4A1.5 1.5 0 0 1 4 2.5h2M10 2.5h2A1.5 1.5 0 0 1 13.5 4v2M13.5 10v2a1.5 1.5 0 0 1-1.5 1.5h-2M6 13.5H4A1.5 1.5 0 0 1 2.5 12v-2"/><circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none"/></svg><input id="q" spellcheck="false" autocomplete="off" title="search (⌘P) · commands (⌘⇧P)"><div id="path"></div></div>
     <span id="dot">●</span>
     <span id="stat"></span>
+    <button id="rvd" hidden></button>
     <nav id="views"><button data-v="edit" title="edit (⌥1)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M5.25 6.5h3.5M5.25 9.5h5.5"/></svg></button><button data-v="diff" title="diff (⌥2)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M4.75 8h2.5M6 6.75v2.5M9 8h2.25"/></svg></button><button data-v="split" title="split (⌥3)"><svg class="ic" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M8 3v10"/></svg></button></nav>
     <button id="save" title="save (⌘S)"><svg class="ic" viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.75 8 9.75l3-3M2.5 11v1A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg></button>
   </header>
@@ -367,8 +387,8 @@ const ed = $('ed'), ta = $('ta'), hl = $('hl'), nums = $('nums'), marks = $('mar
   panes = $('panes'), list = $('list'), q = $('q'), pal = $('pal'), main = document.querySelector('main');
 const mac = navigator.platform.startsWith('Mac');
 const R = new URLSearchParams(location.search).get('r') || '';
-const V = 8, TAB = Math.random().toString(36).slice(2);
-const S = { root: '', pick: '', note: '', noteBad: false, upstream: '', ahead: 0, behind: 0, stash: 0, dirty: [], skip: new Set, ask: '', recent: [], dirs: [], retry: '', stale: false, files: [], lower: [], status: {}, tree: null, cd: new Set, branch: '', base: 'HEAD', bad: false, tab: '', view: localStorage.view || 'split', path: '', toggled: new Set, sel: 0 };
+const V = 9, TAB = Math.random().toString(36).slice(2);
+const S = { root: '', pick: '', note: '', noteBad: false, upstream: '', ahead: 0, behind: 0, stash: 0, dirty: [], skip: new Set, ask: '', recent: [], dirs: [], retry: '', stale: false, files: [], lower: [], status: {}, tree: null, cd: new Set, branch: '', base: 'HEAD', bad: false, tab: '', view: localStorage.view || 'split', path: '', toggled: new Set, folded: new Set, reviewed: {}, ver: {}, layout: localStorage.layout || 'list', sel: 0 };
 const E = { lines: [''], tok: null, n: 1, len: 0, plain: false, spec: null, blocks: [], segs: [], rows: 0, s: -1, e: -1, ds: -1, de: -1, cost: 0, expanded: new Set, k: -1, dirty: false };
 const bufs = new Map; let cur = null, L = [], sig = '', booted = false;
 const api = (u, o) => fetch(u, o).then(r => r.json());
@@ -389,6 +409,35 @@ function buildTree() {
   S.dirs = [...dirs];
 }
 const isOpen = dir => (S.files.length <= 300) !== S.toggled.has(dir);
+// The changes tab can be a flat list or, like a pull request review, the changed files under their folders.
+const ctree = () => S.tab === 'changes' && S.layout === 'tree';
+const dirOpen = d => ctree() ? !S.folded.has(d) : isOpen(d);
+function toggleDir(d) { const t = ctree() ? S.folded : S.toggled; t.has(d) ? t.delete(d) : t.add(d); renderSide(); }
+// Reviewed marks remember the version of the diff they were made on; a new version forgets them.
+const isSeen = p => !!S.ver[p] && S.reviewed[p] === S.ver[p];
+let popSeen = '';
+function toggleSeen(p) {
+  if (!(p in S.status)) return;
+  if (isSeen(p)) delete S.reviewed[p]; else { S.reviewed[p] = S.ver[p]; popSeen = p; }
+  renderSide(); renderSeen(); popSeen = '';
+}
+function renderSeen() {
+  const b = $('rvd'), p = S.path, on = !!p && p in S.status;
+  b.hidden = !on || !cur; if (b.hidden) return;
+  const seen = isSeen(p);
+  b.className = seen ? 'on' : ''; b.innerHTML = IC.seen + (seen ? 'reviewed' : 'review');
+  b.title = (seen ? 'reviewed: click to unmark' : 'mark this file as reviewed') + ` (${A('V')})`;
+}
+function setLayout(l) { S.layout = l; try { localStorage.layout = l; } catch { /* no storage */ } S.tab = 'changes'; renderSide(); }
+function treeOf(paths) {
+  const t = { d: new Map, f: [] };
+  for (const p of paths) {
+    const parts = p.split('/'); let n = t;
+    for (let i = 0; i < parts.length - 1; i++) { let c = n.d.get(parts[i]); if (!c) n.d.set(parts[i], c = { d: new Map, f: [] }); n = c; }
+    n.f.push(p);
+  }
+  return t;
+}
 
 // ---- icons: folders are a cut-corner tile that doubles as the disclosure arrow; files are a square tinted by language
 const svg = d => `<svg class=ic viewBox="0 0 16 16">${d}</svg>`;
@@ -396,6 +445,10 @@ const TILE = 'M2.5 4.5a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6l2.8 2.8a2 2 0 0 1 .6 1.
 const IC = {
   dir: svg(`<path d="${TILE}" fill="currentColor" fill-opacity=".3"/><path d="M7 5.75 9.25 8 7 10.25"/>`),
   open: svg(`<path d="${TILE}"/><path d="M5.75 7 8 9.25 10.25 7"/>`),
+  // a little tree: round leafy top, a trunk with two twigs
+  tree: svg(`<path d="M8 1.75a3 3 0 0 0-2.95 3.55A2.6 2.6 0 0 0 5.4 10.5h5.2a2.6 2.6 0 0 0 .35-5.2A3 3 0 0 0 8 1.75z" fill="currentColor" fill-opacity=".3" stroke-linejoin="round"/><path d="M8 14.25V7.5M8 10 6.4 8.6M8 9l1.4-1.2"/>`),
+  // reviewed: a rounded tile with a check, filled in once ticked
+  seen: svg(`<rect x="2.5" y="2.5" width="11" height="11" rx="3.5"/><path d="M5.4 8.2 7.2 10l3.4-3.6"/>`),
   star: svg(`<path d="M8 2.2l1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.18l-3.53 1.87.7-3.93L2.3 6.35l3.95-.55z" stroke-linejoin="round"/>`),
 };
 const HUE = { js: 95, mjs: 95, cjs: 95, jsx: 75, ts: 250, mts: 250, tsx: 235, json: 60, css: 300, scss: 340, less: 320, html: 35, htm: 35, vue: 155, svelte: 30, md: 215, mdx: 215,
@@ -417,12 +470,15 @@ const statusHTML = p => { const c = S.status[p] || '', b = bufs.get(p); return `
 function renderSide() {
   const changes = Object.keys(S.status).sort(), dirty = new Set(S.dirty);
   let h = ''; L = [];
+  const tree = ctree();
   const file = (p, d, flat) => {
     const i = p.lastIndexOf('/'), mine = flat && dirty.has(p), off = mine && S.skip.has(p);
     L.push(p);
-    return `<div class="row${p === S.path ? ' on' : ''}${off ? ' off' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">` +
+    const seen = flat && isSeen(p);
+    return `<div class="row${p === S.path ? ' on' : ''}${off ? ' off' : ''}${seen ? ' seen' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">` +
       (flat ? `<span class=ck ${mine ? `data-ck title="include in the next commit"` : ''}>${mine ? off ? '·' : '✓' : ''}</span>` : '') +
-      nameHTML(p) + (flat ? `<span class=dr>${esc(p.slice(0, Math.max(i, 0)))}</span>` : '') +
+      nameHTML(p) + (flat && !tree ? `<span class=dr>${esc(p.slice(0, Math.max(i, 0)))}</span>` : '') +
+      (flat ? `<span class="rv${seen ? ' on' : ''}${popSeen === p ? ' pop' : ''}" data-rv title="${seen ? 'reviewed: click to unmark' : 'mark as reviewed'}">${IC.seen}</span>` : '') +
       (mine ? S.ask === p ? `<span class="dc ask" data-dc>discard?</span>` : `<span class=dc data-dc title="discard this file's changes">↺</span>` : '') +
       statusHTML(p) + '</div>';
   };
@@ -430,17 +486,31 @@ function renderSide() {
     for (let [name, c] of n.d) {
       // A folder holding nothing but one folder is shown joined with it: src/app/core
       while (c.d.size === 1 && !c.f.length) { const [k, v] = c.d.entries().next().value; name += '/' + k; c = v; }
-      const p = pre + name, open = isOpen(p);
+      const p = pre + name, open = dirOpen(p);
       L.push(p + '/');
-      h += `<div class="row dir${S.cd.has(p) ? ' ch' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">${open ? IC.open : IC.dir}<span class=nm>${esc(name)}</span></div>`;
+      let ck = '', cnt = '', dseen = false;
+      if (tree) { // tick or untick everything under it for the next commit
+        const under = S.dirty.filter(x => x.startsWith(p + '/')), off = under.filter(x => S.skip.has(x)).length;
+        ck = `<span class=ck ${under.length ? `data-ck title="include this folder in the next commit"` : ''}>${!under.length ? '' : !off ? '✓' : off === under.length ? '·' : '–'}</span>`;
+        const all = changes.filter(x => x.startsWith(p + '/')), seen = all.filter(isSeen).length;
+        cnt = `<span class=cnt title="${seen} of ${all.length} reviewed">${seen && seen < all.length ? seen + '/' : ''}${all.length}</span>`;
+        dseen = seen === all.length;
+      }
+      h += `<div class="row dir${S.cd.has(p) && !tree ? ' ch' : ''}${dseen ? ' seen' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">${ck}${open ? IC.open : IC.dir}<span class=nm>${esc(name)}</span>${cnt}</div>`;
       if (open) walk(c, p + '/', d + 1);
     }
-    for (const p of n.f) h += file(p, d, false);
+    for (const p of n.f) h += file(p, d, tree);
   };
-  if (S.tab === 'changes') for (const p of changes) h += file(p, 0, true);
+  if (tree) walk(treeOf(changes), '', 0);
+  else if (S.tab === 'changes') for (const p of changes) h += file(p, 0, true);
   else if (S.tree) walk(S.tree, '', 0);
   list.innerHTML = h || `<div class="row none">${S.tab === 'changes' ? 'no changes' : 'no files'}</div>`;
-  for (const b of $('tabs').querySelectorAll('button')) { const t = b.dataset.t; b.className = t === S.tab ? 'on' : ''; b.textContent = t === 'changes' ? `changes ${changes.length}` : `files ${S.files.length}`; }
+  for (const b of $('tabs').querySelectorAll('button')) { const t = b.dataset.t; b.className = t === S.tab ? 'on' : ''; if (t) b.textContent = t === 'changes' ? `changes ${changes.length}` : `files ${S.files.length}`; }
+  const nSeen = changes.filter(isSeen).length;
+  $('tabs').firstElementChild.title = changes.length ? `${nSeen} of ${changes.length} reviewed` : '';
+  const lay = $('lay'); lay.hidden = S.tab !== 'changes' || !changes.length;
+  lay.innerHTML = IC.tree; lay.className = tree ? 'on' : '';
+  lay.title = tree ? 'show changes as a list' : 'show changes in their folders';
   renderCommit(); persistSoon();
 }
 
@@ -475,7 +545,10 @@ function reveal(dir) {
   const row = list.children[L.findIndex(x => x === dir + '/' || x.startsWith(dir + '/'))];
   if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('sel'); }
 }
-function fold(open) { S.toggled = (S.files.length <= 300) === open ? new Set : new Set(S.dirs); renderSide(); }
+function fold(open) {
+  if (ctree()) { S.folded = new Set(open ? [] : Object.keys(S.status).flatMap(p => p.split('/').slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join('/')))); return renderSide(); }
+  S.toggled = (S.files.length <= 300) === open ? new Set : new Set(S.dirs); renderSide();
+}
 function showTab(t) { S.tab = t; renderSide(); }
 
 // ---- palette: one box under the search bar for finding things, running commands, and every picker
@@ -586,7 +659,9 @@ const commands = () => {
     ['view: edit', A('1'), () => setView('edit'), 'editor only'], ['view: diff', A('2'), () => setView('diff'), 'only'], ['view: split', A('3'), () => setView('split'), 'side by side both'],
     ['toggle sidebar', K('B'), toggleSidebar, 'hide show panel tree'],
     ['show changes', '', () => showTab('changes'), 'sidebar tab modified'], ['show files', '', () => showTab('files'), 'sidebar tab tree all'],
-    ['collapse all folders', '', () => { S.tab = 'files'; fold(false); }, 'close tree'], ['expand all folders', '', () => { S.tab = 'files'; fold(true); }, 'open tree'],
+    ...(S.path in S.status ? [[isSeen(S.path) ? 'unmark file as reviewed' : 'mark file as reviewed', A('V'), () => toggleSeen(S.path), 'viewed seen done check tick review']] : []),
+    ['show changes as a list', '', () => setLayout('list'), 'sidebar flat layout'], ['show changes in folders', '', () => setLayout('tree'), 'sidebar tree layout pull request review'],
+    ['collapse all folders', '', () => { if (!ctree()) S.tab = 'files'; fold(false); }, 'close tree'], ['expand all folders', '', () => { if (!ctree()) S.tab = 'files'; fold(true); }, 'open tree'],
     ['reset sidebar width', '', () => { document.body.style.removeProperty('--sw'); try { delete localStorage.sw; } catch { } }, 'size resize'],
     ['theme…', '', () => pick('theme'), 'color colour appearance dark light mode scheme', theme],
     ['keyboard shortcuts', K('/'), () => { q.value = '>?'; loadFind(); return KEEP; }, 'keys help bindings hotkeys'],
@@ -633,7 +708,11 @@ function revealFile(p) {
   list.children[L.indexOf(p)]?.scrollIntoView({ block: 'center' });
 }
 function stepFile(d) {
-  const all = Object.keys(S.status).sort(); if (!all.length) return;
+  let all = Object.keys(S.status).sort(); if (!all.length) return;
+  if (S.layout === 'tree') { // follow the order the folders show them in
+    const out = [], walk = n => { for (const c of n.d.values()) walk(c); out.push(...n.f); };
+    walk(treeOf(all)); all = out;
+  }
   const i = all.indexOf(S.path);
   open(all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]);
 }
@@ -935,16 +1014,23 @@ q.onkeydown = e => {
 list.onclick = e => {
   const r = e.target.closest('[data-i]'); if (!r) return;
   const p = L[r.dataset.i], t = e.target.dataset;
+  if (e.target.closest('[data-rv]')) return toggleSeen(p);
+  if ('ck' in t && p.endsWith('/')) { // a folder: tick all, or untick all when all are ticked
+    const under = S.dirty.filter(x => x.startsWith(p)), all = under.every(x => !S.skip.has(x));
+    for (const x of under) all ? S.skip.add(x) : S.skip.delete(x);
+    return renderSide();
+  }
   if ('ck' in t) { S.skip.has(p) ? S.skip.delete(p) : S.skip.add(p); return renderSide(); }
   if ('dc' in t) { if (S.ask === p) return discard(p); S.ask = p; return renderSide(); } // second click confirms
   if (S.ask) { S.ask = ''; renderSide(); }
-  if (p.endsWith('/')) { const d = p.slice(0, -1); S.toggled.has(d) ? S.toggled.delete(d) : S.toggled.add(d); renderSide(); }
+  if (p.endsWith('/')) toggleDir(p.slice(0, -1));
   else open(p);
 };
 $('cb').onclick = commit;
+$('rvd').onclick = () => toggleSeen(S.path);
 $('cm').oninput = () => persistSoon();
 $('cm').onkeydown = e => { if (e.key === 'Enter') commit(); else if (e.key === 'Escape') ta.focus(); };
-$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) showTab(t); };
+$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) showTab(t); else if (e.target.closest('#lay')) setLayout(S.layout === 'tree' ? 'list' : 'tree'); };
 
 // ---- memory: a refresh brings back the same view, including edits that were never saved
 const KEY = 'diffed:' + R;
@@ -954,13 +1040,13 @@ function persist() {
   if (!S.root || S.stale) return;
   const drafts = { ...D };
   for (const [p, b] of bufs) if (isDirty(b) && !b.gone && !b.binary) drafts[p] = b.text; else delete drafts[p];
-  const state = { base: S.base, tab: S.tab, toggled: [...S.toggled], skip: [...S.skip], recent: S.recent, cm: $('cm').value, path: S.path,
+  const state = { base: S.base, tab: S.tab, toggled: [...S.toggled], folded: [...S.folded], reviewed: S.reviewed, skip: [...S.skip], recent: S.recent, cm: $('cm').value, path: S.path,
     top: ed.scrollTop, left: ed.scrollLeft, dtop: df.scrollTop, sel: [ta.selectionStart, ta.selectionEnd], drafts };
   try { localStorage[KEY] = JSON.stringify(state); } catch { try { localStorage[KEY] = JSON.stringify({ ...state, drafts: {} }); } catch { /* storage full */ } }
 }
 function persistSoon() { clearTimeout(ptimer); ptimer = setTimeout(persist, 400); }
 function restore() {
-  S.base = saved.base || 'HEAD'; S.tab = saved.tab || ''; S.toggled = new Set(saved.toggled); S.skip = new Set(saved.skip);
+  S.base = saved.base || 'HEAD'; S.tab = saved.tab || ''; S.toggled = new Set(saved.toggled); S.folded = new Set(saved.folded); S.reviewed = saved.reviewed || {}; S.skip = new Set(saved.skip);
   S.recent = saved.recent || []; $('cm').value = saved.cm || ''; D = saved.drafts || {};
 }
 addEventListener('pagehide', persist);
@@ -982,6 +1068,7 @@ async function refresh() {
   if (j.v !== V) { S.stale = true; cur = null; return show(); }
   if (s !== sig) {
     sig = s; Object.assign(S, j); S.lower = j.files.map(f => f.toLowerCase()); buildTree();
+    for (const p in S.reviewed) if (S.reviewed[p] !== S.ver[p]) delete S.reviewed[p]; // the diff moved on: review again
     S.tab ||= Object.keys(j.status).length ? 'changes' : 'files';
     renderTop(); renderSide(); if (S.pick && S.pick !== 'repo' && S.pick !== 'find') loadMenu();
   }
@@ -1056,6 +1143,7 @@ function show() {
   $('msg').textContent = msg;
   panes.className = msg ? 'v-none' : 'v-' + (b.gone ? 'diff' : S.view);
   for (const v of $('views').children) v.className = v.dataset.v === S.view ? 'on' : '';
+  renderSeen();
   if (msg) { $('stat').textContent = ''; main.classList.remove('dirty'); return; }
   if (ta.value !== b.text) ta.value = b.text;
   ta.readOnly = b.gone;
@@ -1382,6 +1470,7 @@ function fileItems(p, inSide) {
     { head: nameHTML(p) + `<span class=dr>${esc(dir.slice(0, -1))}</span>` },
     !mine && ['open', () => open(p)],
     mine && unsaved && ['save', save, K('S')],
+    st && [isSeen(p) ? 'unmark as reviewed' : 'mark as reviewed', () => toggleSeen(p), mine ? A('V') : ''],
     dirty && (S.skip.has(p) ? ['include in commit', () => { S.skip.delete(p); renderSide(); }] : ['leave out of commit', () => { S.skip.add(p); renderSide(); }]),
     dirty && S.dirty.length > 1 && ['commit only this file…', () => { S.skip = new Set(S.dirty.filter(x => x !== p)); S.tab = 'changes'; renderSide(); $('cm').focus(); }],
     dirty && { label: gone ? 'restore deleted file' : st === '?' || st === 'A' ? 'discard new file' : 'discard changes', danger: !gone, run: () => discard(p) },
@@ -1402,10 +1491,10 @@ function fileItems(p, inSide) {
   ];
 }
 function folderItems(d) {
-  const under = S.dirty.filter(p => p.startsWith(d + '/')), open = isOpen(d);
+  const under = S.dirty.filter(p => p.startsWith(d + '/')), open = dirOpen(d);
   return [
     { head: `${IC.dir}<span class=nm>${esc(d.slice(d.lastIndexOf('/') + 1))}</span><span class=dr>${esc(d.slice(0, Math.max(0, d.lastIndexOf('/'))))}</span>` },
-    [open ? 'collapse' : 'expand', () => { S.toggled.has(d) ? S.toggled.delete(d) : S.toggled.add(d); renderSide(); }],
+    [open ? 'collapse' : 'expand', () => toggleDir(d)],
     ['new file here…', () => newFile(d + '/')],
     ['search in this folder…', () => searchIn(d)],
     ['rename or move…', () => renameFile(d, true)],
@@ -1437,7 +1526,8 @@ const commitItems = () => {
 const sideItems = () => [
   ['new file…', () => newFile(''), A('N')],
   S.tab === 'changes' ? ['show all files', () => showTab('files')] : ['show changes', () => showTab('changes')],
-  ...(S.tab === 'files' ? [['collapse all folders', () => fold(false)], ['expand all folders', () => fold(true)]] : []),
+  ...(S.tab === 'changes' ? [S.layout === 'tree' ? ['show changes as a list', () => setLayout('list')] : ['show changes in folders', () => setLayout('tree')]] : []),
+  ...(S.tab === 'files' || ctree() ? [['collapse all folders', () => fold(false)], ['expand all folders', () => fold(true)]] : []),
   '-', ...(S.tab === 'changes' ? commitItems().slice(1) : []),
   '-', ['hide sidebar', toggleSidebar, K('B')],
 ];
@@ -1590,6 +1680,7 @@ addEventListener('keydown', e => {
   else if (alt('KeyN')) { e.preventDefault(); newFile(); }
   else if (alt('KeyR') && cur && !cur.gone) { e.preventDefault(); renameFile(); }
   else if (alt('KeyB')) { e.preventDefault(); pick('branch'); }
+  else if (alt('KeyV') && S.path in S.status) { e.preventDefault(); toggleSeen(S.path); }
   else if (alt('BracketRight') || alt('BracketLeft')) { e.preventDefault(); stepFile(k === 'BracketRight' ? 1 : -1); }
   else if (e.altKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); setView(['edit', 'diff', 'split'][e.code[5] - 1]); }
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jump(e.key === 'ArrowDown' ? 1 : -1); }
