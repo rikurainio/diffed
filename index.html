@@ -87,12 +87,13 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .head{color:var(--faint)}
 .ck{flex:none;width:1ch;color:var(--add);cursor:pointer}
 .off .ck,.off .nm{color:var(--faint)}
-.rv{flex:none;display:flex;margin-left:auto;color:var(--faint);opacity:.45;cursor:pointer;transition:opacity .12s,color .12s}
+.rv{flex:none;display:flex;color:var(--faint);opacity:.45;cursor:pointer;transition:opacity .12s,color .12s}
 .rv .ic{width:13px;height:13px}
 .row:hover .rv{opacity:1}
 .rv:hover{color:var(--fg)}
 .rv.on{opacity:1;color:var(--add)}
-.rv.on path:first-child{fill:currentColor;fill-opacity:.25}
+.rv.on path:first-child,.rv.part path:first-child{fill:currentColor;fill-opacity:.25}
+.rv.part{opacity:1;color:var(--add)}
 .rv.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 .seen .nm,.seen .ex{color:var(--faint);text-decoration:line-through;text-decoration-color:color-mix(in oklch,var(--add),transparent 40%);text-decoration-thickness:1.5px}
 .seen .sq{opacity:.45}
@@ -117,6 +118,7 @@ aside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 2
 .nm{flex:0 1 auto}
 .dr{color:var(--faint);flex:1 1 0}
 .dr+.dc,.dr+.st,.nm+.st,.ex+.st{margin-left:auto}
+#list .dr+*,#list .nm+:not(.ex),#list .ex+*{margin-left:auto}
 .st{flex:none}
 .bar{flex:none;display:flex;gap:1px;width:var(--bw);height:4px;align-self:center;border-radius:2px;overflow:hidden;opacity:.5;transition:opacity .15s}
 .bar b{background:var(--add)}.bar i{background:var(--del)}
@@ -197,14 +199,15 @@ header{padding:0 8px;gap:10px}
 .map b:hover{opacity:1;width:5px;right:1px}
 .map .a{background:var(--add)}.map .d{background:var(--del)}.map .m{background:var(--mod)}
 .stk{position:absolute;top:0;left:0;right:0}
-.stk:not(:empty){box-shadow:0 1px 0 var(--bg2),0 6px 10px -8px rgb(0 0 0/.35)}
-.sr{display:flex;height:18px;white-space:pre;background:var(--pbg);cursor:pointer;animation:sin .18s ease-out}
+.sr{position:relative;display:flex;height:18px;white-space:pre;background:var(--pbg);cursor:pointer}
+.sr:last-child{box-shadow:0 1px 0 var(--bg2),0 6px 10px -8px rgb(0 0 0/.35)}
+.sr.in{animation:sin .2s ease-out}
 .sr:hover .sx,.sr:hover .x{color:var(--fg)}
 .sn{flex:none;width:calc(var(--w)*1ch + 24px);padding-right:14px;text-align:right;color:var(--faint)}
 .sx,.sr .x{flex:1;min-width:0;overflow:hidden;opacity:.85;cursor:inherit;user-select:none}
 .sc{display:block;transform:translateX(var(--sl,0))}
 @keyframes sin{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.glow{display:none}.sr{animation:none}}
+@media (prefers-reduced-motion:reduce){.glow{display:none}.sr.in{animation:none}}
 
 /* ---- themes: each sets a palette; diff tints and selection are mixed from it */
 [data-theme=light]{color-scheme:light}
@@ -439,6 +442,11 @@ function toggleDir(d) { const t = ctree() ? S.folded : S.toggled; t.has(d) ? t.d
 const isSeen = p => !!S.ver[p] && S.reviewed[p] === S.ver[p];
 let popSeen = '';
 function toggleSeen(p) {
+  if (p.endsWith('/')) { // a folder: mark all, or unmark all when all are marked
+    const under = Object.keys(S.status).filter(x => x.startsWith(p)), all = under.every(isSeen);
+    for (const x of under) if (all) delete S.reviewed[x]; else S.reviewed[x] = S.ver[x];
+    popSeen = all ? '' : p; renderSide(); renderSeen(); popSeen = ''; return;
+  }
   if (!(p in S.status)) return;
   if (isSeen(p)) delete S.reviewed[p]; else { S.reviewed[p] = S.ver[p]; popSeen = p; }
   renderSide(); renderSeen(); popSeen = '';
@@ -471,6 +479,7 @@ const IC = {
   tree: svg(`<path d="M8 1.75a3 3 0 0 0-2.95 3.55A2.6 2.6 0 0 0 5.4 10.5h5.2a2.6 2.6 0 0 0 .35-5.2A3 3 0 0 0 8 1.75z" fill="currentColor" fill-opacity=".3" stroke-linejoin="round"/><path d="M8 14.25V7.5M8 10 6.4 8.6M8 9l1.4-1.2"/>`),
   // reviewed: a rounded tile with a check, filled in once ticked
   seen: svg(`<rect x="2.5" y="2.5" width="11" height="11" rx="3.5"/><path d="M5.4 8.2 7.2 10l3.4-3.6"/>`),
+  part: svg(`<rect x="2.5" y="2.5" width="11" height="11" rx="3.5"/><path d="M5.5 8h5"/>`),
   star: svg(`<path d="M8 2.2l1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.18l-3.53 1.87.7-3.93L2.3 6.35l3.95-.55z" stroke-linejoin="round"/>`),
 };
 const HUE = { js: 95, mjs: 95, cjs: 95, jsx: 75, ts: 250, mts: 250, tsx: 235, json: 60, css: 300, scss: 340, less: 320, html: 35, htm: 35, vue: 155, svelte: 30, md: 215, mdx: 215,
@@ -507,9 +516,10 @@ function renderSide() {
     return `<div class="row${p === S.path ? ' on' : ''}${off ? ' off' : ''}${seen ? ' seen' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">` +
       (flat ? `<span class=ck ${mine ? `data-ck title="include in the next commit"` : ''}>${mine ? off ? '·' : '✓' : ''}</span>` : '') +
       nameHTML(p) + (flat && !tree ? `<span class=dr>${esc(p.slice(0, Math.max(i, 0)))}</span>` : '') +
-      (flat ? `<span class="rv${seen ? ' on' : ''}${popSeen === p ? ' pop' : ''}" data-rv title="${seen ? 'reviewed: click to unmark' : 'mark as reviewed'}">${IC.seen}</span>` : '') +
+      (flat ? barHTML(p) : '') +
       (mine ? S.ask === p ? `<span class="dc ask" data-dc>discard?</span>` : `<span class=dc data-dc title="discard this file's changes">↺</span>` : '') +
-      (flat ? barHTML(p) : '') + statusHTML(p) + '</div>';
+      statusHTML(p) +
+      (flat ? `<span class="rv${seen ? ' on' : ''}${popSeen === p ? ' pop' : ''}" data-rv title="${seen ? 'reviewed: click to unmark' : 'mark as reviewed'} (${A('V')} on the open file)">${IC.seen}</span>` : '') + '</div>';
   };
   const walk = (n, pre, d) => {
     for (let [name, c] of n.d) {
@@ -522,8 +532,9 @@ function renderSide() {
         const under = S.dirty.filter(x => x.startsWith(p + '/')), off = under.filter(x => S.skip.has(x)).length;
         ck = `<span class=ck ${under.length ? `data-ck title="include this folder in the next commit"` : ''}>${!under.length ? '' : !off ? '✓' : off === under.length ? '·' : '–'}</span>`;
         const all = changes.filter(x => x.startsWith(p + '/')), seen = all.filter(isSeen).length;
-        cnt = `<span class=cnt title="${seen} of ${all.length} reviewed">${seen && seen < all.length ? seen + '/' : ''}${all.length}</span>`;
         dseen = seen === all.length;
+        cnt = `<span class=cnt title="${seen} of ${all.length} reviewed">${seen && seen < all.length ? seen + '/' : ''}${all.length}</span>` +
+          `<span class="rv${dseen ? ' on' : seen ? ' part' : ''}${popSeen === p + '/' ? ' pop' : ''}" data-rv title="${dseen ? 'unmark this folder' : 'mark everything in this folder as reviewed'}">${dseen ? IC.seen : seen ? IC.part : IC.seen}</span>`;
       }
       h += `<div class="row dir${S.cd.has(p) && !tree ? ' ch' : ''}${dseen ? ' seen' : ''}" data-i=${L.length - 1} style="--d:${d}" title="${attr(p)}">${ck}${open ? IC.open : IC.dir}<span class=nm>${esc(name)}</span>${cnt}</div>`;
       if (open) walk(c, p + '/', d + 1);
@@ -689,6 +700,12 @@ const commands = () => {
     ['toggle sidebar', K('B'), toggleSidebar, 'hide show panel tree'],
     ['show changes', '', () => showTab('changes'), 'sidebar tab modified'], ['show files', '', () => showTab('files'), 'sidebar tab tree all'],
     ...(S.path in S.status ? [[isSeen(S.path) ? 'unmark file as reviewed' : 'mark file as reviewed', A('V'), () => toggleSeen(S.path), 'viewed seen done check tick review']] : []),
+    ...(Object.keys(S.status).length ? [
+      ['mark reviewed, open next unreviewed', A(SK + 'V'), reviewNext, 'viewed seen done check tick review next'],
+      ['next unreviewed file', A(SK + ']'), () => stepFile(1, true), 'viewed seen review jump'], ['previous unreviewed file', A(SK + '['), () => stepFile(-1, true), 'viewed seen review jump'],
+      ['mark all changes as reviewed', '', () => { for (const p in S.status) S.reviewed[p] = S.ver[p]; renderSide(); renderSeen(); }, 'viewed seen done check tick review every'],
+      ['clear all reviewed marks', '', () => { S.reviewed = {}; renderSide(); renderSeen(); }, 'viewed seen reset unmark review every'],
+    ] : []),
     ['show changes as a list', '', () => setLayout('list'), 'sidebar flat layout'], ['show changes in folders', '', () => setLayout('tree'), 'sidebar tree layout pull request review'],
     ['collapse all folders', '', () => { if (!ctree()) S.tab = 'files'; fold(false); }, 'close tree'], ['expand all folders', '', () => { if (!ctree()) S.tab = 'files'; fold(true); }, 'open tree'],
     ['reset sidebar width', '', () => { document.body.style.removeProperty('--sw'); try { delete localStorage.sw; } catch { } }, 'size resize'],
@@ -750,13 +767,18 @@ function revealFile(p) {
   if (i > 0) reveal(p.slice(0, i)); else { S.tab = 'files'; renderSide(); }
   list.children[L.indexOf(p)]?.scrollIntoView({ block: 'center' });
 }
-function stepFile(d) {
+function reviewNext() { if (S.path in S.status && !isSeen(S.path)) toggleSeen(S.path); stepFile(1, true); }
+function stepFile(d, unseen) {
   let all = Object.keys(S.status).sort(); if (!all.length) return;
   if (S.layout === 'tree') { // follow the order the folders show them in
     const out = [], walk = n => { for (const c of n.d.values()) walk(c); out.push(...n.f); };
     walk(treeOf(all)); all = out;
   }
   const i = all.indexOf(S.path);
+  if (unseen) { // the next file still waiting for review, going round from here
+    for (let k = 1; k <= all.length; k++) { const p = all[((i < 0 ? (d > 0 ? -1 : 0) : i) + d * k + all.length * k) % all.length]; if (!isSeen(p) && p !== S.path) return open(p); }
+    return flash(Object.keys(S.status).every(isSeen) ? 'everything is reviewed ✓' : 'no other file left to review');
+  }
   open(all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]);
 }
 async function saveAll() {
@@ -1406,58 +1428,93 @@ function renderMap() {
 }
 for (const m of [edmap, dfmap]) m.onclick = e => { const j = e.target.dataset.j; if (j) { e.stopPropagation(); jumpTo(+j); } };
 
-// The pinned scope: the function, class or heading the top of the view is inside, kept in sight while you scroll.
+// The pinned scope: the functions, classes or headings the top of the view is inside, kept in sight while you scroll.
+// Only real scopes count (not every if or object literal), the outermost first, and when one ends its line slides up and away.
 const lead = l => { let n = 0; for (let i = 0; i < l.length; i++) { const c = l.charCodeAt(i); if (c === 32) n++; else if (c === 9) n += 4; else break; } return n; };
-const SCOPE = /^(?:(?:export|default|async|public|private|protected|internal|static|abstract|override|final|pub(?:\([^)]*\))?|unsafe|extern|declare|inline|virtual)\s+)*(?:function\*?|class|def|fn|func|interface|struct|impl|enum|trait|module|namespace|object|record|protocol|extension|describe|context)\b/;
+const MODS = '(?:(?:export|default|async|public|private|protected|internal|static|abstract|override|final|pub(?:\\([^)]*\\))?|unsafe|extern|declare|inline|virtual|open|sealed|data|suspend)\\s+)*';
+const SCOPE = new RegExp('^' + MODS + '(?:function\\*?|class|def|fn|func|interface|struct|impl|enum|trait|module|mod|namespace|object|record|protocol|extension|type\\s+\\w+\\s+(?:struct|interface))\\b|^(?:describe|context|it|test|suite)\\s*\\(');
+const ARROW = /^(?:export\s+)?(?:const|let|var)\s+[\w$]+\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|(?:\([^)]*\)|[\w$]+)\s*(?::[^=]+)?=>)/;
+const METHOD = /^(?:(?:async|static|get|set|public|private|protected|override|readonly)\s+|\*\s*)*(#?[\w$]+)\s*(?:<[^>]*>)?\s*\([^)]*\)?\s*(?::[^{]*)?\{\s*$/;
+const KEYS = new Set('if for while switch catch with return else do try function'.split(' '));
+const CLOSE = /^\s*(?:[}\])]|end\b|<\/)/;
 function isScope(l) {
   const t = l.trim();
-  if (t.length < 2 || /^[}\])>]|^(?:\/\/|\/\*|\*|#(?![\w[!])|<!--|--)/.test(t)) return false;
-  return SCOPE.test(t) || /(?:[{:(\[]|=>|\bdo|\bthen)\s*$/.test(t) || /^<[A-Za-z]/.test(t);
+  if (t.length < 3 || CLOSE.test(t) || /^(?:\/\/|\/\*|\*|#(?![\w[!])|<!--|--)/.test(t)) return false;
+  if (SCOPE.test(t) || ARROW.test(t)) return true;
+  const m = METHOD.exec(t); if (m && !KEYS.has(m[1])) return true;
+  if (/\.(?:css|scss|less)$/.test(S.path)) return /\{\s*$/.test(t); // a rule's selector
+  return false;
 }
-function scopeAt(lines, at) {
-  const chain = [];
-  if (E.spec === MD) { // headings, each a level above the one below it
-    let lv = 7, fence = false;
-    for (let i = 0; i < at && i < lines.length; i++) if (/^```/.test(lines[i])) fence = !fence; // headings inside code don't count
+const heading = l => { const m = /^(#{1,6}) /.exec(l); return m ? m[1].length : 0; };
+// Scopes holding line `at`, outermost first. A closing brace still belongs to its scope.
+function ancestors(lines, at) {
+  const out = [];
+  if (E.spec === MD) {
+    let lv = heading(lines[at] || '') || 7, fence = false;
+    for (let i = 0; i < at && i < lines.length; i++) if (lines[i].startsWith('```')) fence = !fence; // headings inside code don't count
     for (let i = at - 1; i >= 0 && lv > 1; i--) {
-      if (/^```/.test(lines[i])) { fence = !fence; continue; }
-      const m = !fence && /^(#{1,6}) /.exec(lines[i]);
-      if (m && m[1].length < lv) { lv = m[1].length; chain.unshift(i); }
+      if (lines[i].startsWith('```')) { fence = !fence; continue; }
+      const h = !fence && heading(lines[i]);
+      if (h && h < lv) { lv = h; out.unshift(i); }
     }
-    return chain.slice(-2);
+    return out;
   }
   let i = at; while (i < lines.length && i < at + 40 && !lines[i].trim()) i++;
-  let w = i < lines.length ? lead(lines[i]) : 0;
+  if (i >= lines.length) return out;
+  let w = lead(lines[i]) + (CLOSE.test(lines[i]) ? 1 : 0);
   for (let j = at - 1; j >= 0 && w > 0 && at - j < 4000; j--) {
     const l = lines[j]; if (!l.trim()) continue;
     const d = lead(l); if (d >= w) continue;
-    w = d; if (isScope(l)) chain.unshift(j);
+    w = d; if (isScope(l)) out.unshift(j);
   }
-  return chain.slice(-2);
+  return out;
 }
-// The scope for whatever sits just under the pinned lines themselves, so they never hide their own content.
-const pinned = (lineAtRow, top) => { const c = scopeAt(E.lines, lineAtRow(top)); return c.length ? scopeAt(E.lines, lineAtRow(top + c.length)).filter(i => i < lineAtRow(top + c.length)) : c; };
+// The first line after the scope that starts at line i.
+function scopeEnd(lines, i) {
+  if (E.spec === MD) { const h = heading(lines[i]); for (let j = i + 1; j < lines.length; j++) { const k = heading(lines[j]); if (k && k <= h) return j; } return lines.length; }
+  const d = lead(lines[i]);
+  for (let j = i + 1; j < lines.length && j - i < 20000; j++) {
+    const l = lines[j]; if (!l.trim() || lead(l) > d) continue;
+    return CLOSE.test(l) ? j + 1 : j;
+  }
+  return lines.length;
+}
 const codeOf = i => E.tok ? lineHTML(E.tok[i] || []) : esc(E.lines[i] ?? '');
-function setStick(el, key, html) { if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = html; } }
-// The diff row holding a new line, and the segment at a row.
+// The diff row of each line, and the line at each row.
 function segAt(row) { const s = E.segs; let lo = 0, hi = s.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m].row <= row) lo = m; else hi = m - 1; } return s[lo]; }
 const lineAtRow = row => { const g = segAt(row); return !g ? 0 : g.t === 0 || g.t === 2 ? g.b + Math.min(row - g.row, g.n - 1) : g.b; };
 const segOf = b => E.segs.find(g => (g.t === 0 || g.t === 2 || g.t === 3) && g.b <= b && b < g.b + g.n);
+const rowOfLine = b => { const g = segOf(b); return !g ? E.rows : g.t === 3 ? g.row : g.row + b - g.b; };
+// Pin up to two scopes whose first line has scrolled under the pinned rows above it; each is pushed up as its scope ends.
+function stick(el, pane, rowOf, lineAt, row) {
+  const top = pane.scrollTop, r0 = Math.floor(top / LH), pins = [];
+  for (const a of ancestors(E.lines, lineAt(r0))) {
+    if (pins.length === 2 || rowOf(a) >= r0 + pins.length) break;
+    pins.push(a);
+  }
+  el.style.setProperty('--sl', -pane.scrollLeft + 'px');
+  const key = pins.map(i => i + '\u0000' + E.lines[i]).join('\n');
+  if (el.dataset.key !== key) {
+    const was = new Set((el.dataset.key || '').split('\n').map(k => k.split('\u0000')[0]));
+    el.dataset.key = key;
+    el.innerHTML = pins.map((i, p) => `<div class="sr${was.has(String(i)) ? '' : ' in'}" data-b=${i} title="line ${i + 1}" style="z-index:${2 - p}">${row(i)}</div>`).join('');
+  }
+  pins.forEach((i, p) => {
+    const y = rowOf(scopeEnd(E.lines, i)) * LH - top, push = Math.max(0, (p + 1) * LH - y);
+    el.children[p].style.transform = push ? `translateY(${-push}px)` : '';
+  });
+}
+const clearStick = el => { if (el.dataset.key) { el.dataset.key = ''; el.innerHTML = ''; } };
 function paintStick() {
   const ok = cur && !cur.gone && !cur.binary && E.n > 1;
-  if (ok && ed.clientHeight && ed.scrollTop > 0) {
-    const c = pinned(r => r, Math.floor(ed.scrollTop / LH));
-    edstk.style.setProperty('--sl', -ed.scrollLeft + 'px');
-    setStick(edstk, c.map(i => i + E.lines[i]).join('\n'), c.map(i => `<div class=sr data-b=${i} title="line ${i + 1}"><span class=sn>${i + 1}</span><span class=sx><span class=sc>${codeOf(i)}</span></span></div>`).join(''));
-  } else setStick(edstk, '', '');
-  if (ok && df.clientHeight && df.scrollTop > 0 && E.blocks.length) {
-    const c = pinned(lineAtRow, Math.floor(df.scrollTop / LH));
-    dfstk.style.setProperty('--sl', -df.scrollLeft + 'px');
-    setStick(dfstk, c.map(i => i + E.lines[i]).join('\n'), c.map(i => {
-      const g = segOf(i), a = g && g.t !== 2 ? g.a + i - g.b + 1 : '';
-      return `<div class=sr data-b=${i} title="line ${i + 1}"><span class=g><i>${a}</i><i>${i + 1}</i><u></u></span><span class=x><span class=sc>${codeOf(i)}</span></span></div>`;
-    }).join(''));
-  } else setStick(dfstk, '', '');
+  if (ok && ed.clientHeight) stick(edstk, ed, i => i, r => Math.min(r, E.n - 1),
+    i => `<span class=sn>${i + 1}</span><span class=sx><span class=sc>${codeOf(i)}</span></span>`);
+  else clearStick(edstk);
+  if (ok && df.clientHeight && E.blocks.length) stick(dfstk, df, rowOfLine, lineAtRow, i => {
+    const g = segOf(i), a = g && g.t !== 2 ? g.a + i - g.b + 1 : '';
+    return `<span class=g><i>${a}</i><i>${i + 1}</i><u></u></span><span class=x><span class=sc>${codeOf(i)}</span></span>`;
+  });
+  else clearStick(dfstk);
 }
 edstk.onclick = e => {
   const r = e.target.closest('.sr'); if (!r) return;
@@ -1846,6 +1903,8 @@ addEventListener('keydown', e => {
   else if (alt('KeyR') && cur && !cur.gone) { e.preventDefault(); renameFile(); }
   else if (alt('KeyB')) { e.preventDefault(); pick('branch'); }
   else if (alt('KeyV') && S.path in S.status) { e.preventDefault(); toggleSeen(S.path); }
+  else if (e.altKey && e.shiftKey && !mod && k === 'KeyV') { e.preventDefault(); reviewNext(); }
+  else if (e.altKey && e.shiftKey && !mod && (k === 'BracketRight' || k === 'BracketLeft')) { e.preventDefault(); stepFile(k === 'BracketRight' ? 1 : -1, true); }
   else if (alt('BracketRight') || alt('BracketLeft')) { e.preventDefault(); stepFile(k === 'BracketRight' ? 1 : -1); }
   else if (e.altKey && /^Digit[123]$/.test(e.code)) { e.preventDefault(); setView(['edit', 'diff', 'split'][e.code[5] - 1]); }
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); jump(e.key === 'ArrowDown' ? 1 : -1); }
